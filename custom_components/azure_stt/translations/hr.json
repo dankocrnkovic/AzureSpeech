@@ -1,0 +1,102 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Azure prepoznavanje govora",
+        "description": "Govor se šalje Azureu dok još stiže (REST servis za kratke snimke, najviše 60 s po zahtjevu). Ključ se provjerava kratkim tihim zahtjevom.",
+        "data": {
+          "api_key": "Azure Speech ključ",
+          "region": "Regija",
+          "language": "Zadani jezik",
+          "tier": "Razina resursa"
+        },
+        "data_description": {
+          "api_key": "Ključ 1 ili Ključ 2 Speech resursa (Azure portal, Keys and Endpoint).",
+          "region": "Lokacija resursa, npr. westeurope ili germanywestcentral.",
+          "language": "Koristi se kad asistent traži samo jezik bez regije, npr. hr.",
+          "tier": "F0 dopušta samo jedan zahtjev odjednom; ostali čekaju u redu."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Azure je odbio ključ",
+        "description": "Unesi ispravan ključ Speech resursa u regiji {region}.",
+        "data": {
+          "api_key": "Azure Speech ključ"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Azure je odbio ključ. Provjeri ključ i pripada li ovoj regiji.",
+      "quota_exceeded": "Kvota ovog Speech resursa je potrošena.",
+      "cannot_connect": "Azure nije dostupan. Provjeri regiju i mrežu.",
+      "invalid_region": "Neispravna regija. Upiši kratki naziv, npr. westeurope.",
+      "invalid_language": "Azure ne prihvaća ovaj jezik.",
+      "unknown": "Neočekivana greška, pogledaj zapisnik."
+    },
+    "abort": {
+      "already_configured": "Ovaj ključ je već postavljen.",
+      "reauth_successful": "Ključ je ažuriran."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Postavke Azure STT-a",
+        "description": "Promjena regije ili jezika ponovno provjerava ključ.",
+        "data": {
+          "region": "Regija",
+          "language": "Zadani jezik",
+          "tier": "Razina resursa"
+        },
+        "data_description": {
+          "tier": "F0 dopušta samo jedan zahtjev odjednom; ostali čekaju u redu."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Azure je odbio ključ za ovu regiju.",
+      "quota_exceeded": "Kvota ovog Speech resursa je potrošena.",
+      "cannot_connect": "Azure nije dostupan. Provjeri regiju i mrežu.",
+      "invalid_region": "Neispravna regija. Upiši kratki naziv, npr. westeurope.",
+      "invalid_language": "Azure ne prihvaća ovaj jezik.",
+      "unknown": "Neočekivana greška, pogledaj zapisnik."
+    }
+  },
+  "selector": {
+    "tier": {
+      "options": {
+        "f0": "Besplatna (F0)",
+        "s0": "Plaćena (S0)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stanje",
+        "state": {
+          "idle": "Miruje",
+          "listening": "Sluša",
+          "queued": "Čeka u redu",
+          "processing": "Obrađuje"
+        },
+        "state_attributes": {
+          "tier": { "name": "Razina" },
+          "region": { "name": "Regija" },
+          "language": { "name": "Jezik" },
+          "active_requests": { "name": "Aktivni zahtjevi" },
+          "queued_requests": { "name": "Zahtjevi u redu" },
+          "total_requests": { "name": "Ukupno zahtjeva" },
+          "failed_requests": { "name": "Neuspjeli zahtjevi" },
+          "last_status": { "name": "Zadnji status" },
+          "last_error": { "name": "Zadnja greška" },
+          "last_latency_ms": { "name": "Zadnje kašnjenje (ms)" },
+          "last_queue_wait_ms": { "name": "Zadnje čekanje u redu (ms)" },
+          "last_audio_seconds": { "name": "Duljina zadnje snimke (s)" },
+          "last_confidence": { "name": "Zadnja pouzdanost" },
+          "last_truncated": { "name": "Zadnja snimka odrezana na 60 s" }
+        }
+      }
+    }
+  }
+}

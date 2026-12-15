@@ -1,0 +1,120 @@
+"""Visible state of the integration: idle / listening / queued / processing."""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+import itertools
+from typing import Any
+
+from .const import (
+    STATE_IDLE,
+    STATE_LISTENING,
+    STATE_PROCESSING,
+    STATE_QUEUED,
+)
+
+# When several requests run at once, the state shows the most interesting one.
+_PRIORITY = (STATE_QUEUED, STATE_LISTENING, STATE_PROCESSING)
+
+_VALID_PHASES = {STATE_LISTENING, STATE_QUEUED, STATE_PROCESSING}
+
+
+@dataclass
+class LastRequest:
+    """Summary of the last finished request (no recognized text kept)."""
+
+    status: str | None = None
+    error: str | None = None
+    latency_ms: int | None = None
+    queue_wait_ms: int | None = None
+    audio_seconds: float | None = None
+    confidence: float | None = None
+    truncated: bool = False
+
+
+@dataclass
+class StateTracker:
+    """Track the phase of every running request and notify listeners."""
+
+    _phases: dict[int, str] = field(default_factory=dict)
+    _listeners: list[Callable[[], None]] = field(default_factory=list)
+    _ids: itertools.count = field(default_factory=itertools.count)
+    last: LastRequest = field(default_factory=LastRequest)
+    total_requests: int = 0
+    failed_requests: int = 0
+
+    @property
+    def state(self) -> str:
+        """Return the aggregated state."""
+        phases = set(self._phases.values())
+        for phase in _PRIORITY:
+            if phase in phases:
+                return phase
+        return STATE_IDLE
+
+    def count(self, phase: str) -> int:
+        """Return the number of requests in a phase."""
+        return sum(1 for value in self._phases.values() if value == phase)
+
+    @property
+    def active(self) -> int:
+        """Return the number of running requests."""
+        return len(self._phases)
+
+    def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Register a callback for state changes; return a remover."""
+        self._listeners.append(listener)
+
+        def remove() -> None:
+            if listener in self._listeners:
+                self._listeners.remove(listener)
+
+        return remove
+
+    def _notify(self) -> None:
+        for listener in list(self._listeners):
+            listener()
+
+    def begin(self) -> int:
+        """Start tracking a request in the listening phase."""
+        request_id = next(self._ids)
+        self._phases[request_id] = STATE_LISTENING
+        self.total_requests += 1
+        self._notify()
+        return request_id
+
+    def set_phase(self, request_id: int, phase: str) -> None:
+        """Move a request to another phase."""
+        if phase not in _VALID_PHASES:
+            raise ValueError(f"Invalid phase: {phase}")
+        if request_id not in self._phases or self._phases[request_id] == phase:
+            return
+        self._phases[request_id] = phase
+        self._notify()
+
+    def phase(self, request_id: int) -> str | None:
+        """Return the phase of a request."""
+        return self._phases.get(request_id)
+
+    def finish(self, request_id: int, last: LastRequest) -> None:
+        """Stop tracking a request and remember its summary."""
+        self._phases.pop(request_id, None)
+        self.last = last
+        if last.error is not None:
+            self.failed_requests += 1
+        self._notify()
+
+    def attributes(self) -> dict[str, Any]:
+        """Return attributes for the state sensor."""
+        return {
+            "active_requests": self.active,
+            "queued_requests": self.count(STATE_QUEUED),
+            "total_requests": self.total_requests,
+            "failed_requests": self.failed_requests,
+            "last_status": self.last.status,
+            "last_error": self.last.error,
+            "last_latency_ms": self.last.latency_ms,
+            "last_queue_wait_ms": self.last.queue_wait_ms,
+            "last_audio_seconds": self.last.audio_seconds,
+            "last_confidence": self.last.confidence,
+            "last_truncated": self.last.truncated,
+        }

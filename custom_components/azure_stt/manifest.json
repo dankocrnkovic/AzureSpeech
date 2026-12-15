@@ -1,0 +1,11 @@
+{
+  "domain": "azure_stt",
+  "name": "Azure STT",
+  "codeowners": [],
+  "config_flow": true,
+  "documentation": "https://learn.microsoft.com/azure/ai-services/speech-service/rest-speech-to-text-short",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,102 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Azure Speech recognition",
+        "description": "Speech is sent to Azure while it is still arriving (REST API for short audio, at most 60 s per request). The key is checked with a short silent request.",
+        "data": {
+          "api_key": "Azure Speech key",
+          "region": "Region",
+          "language": "Default language",
+          "tier": "Resource tier"
+        },
+        "data_description": {
+          "api_key": "Key 1 or Key 2 of the Speech resource (Azure portal, Keys and Endpoint).",
+          "region": "Location of the resource, e.g. westeurope or germanywestcentral.",
+          "language": "Used when the assistant asks only for a language without a region, e.g. hr.",
+          "tier": "F0 allows only one request at a time; others wait in a queue."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Azure rejected the key",
+        "description": "Enter a valid key for the Speech resource in region {region}.",
+        "data": {
+          "api_key": "Azure Speech key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Azure rejected the key. Check the key and that it belongs to this region.",
+      "quota_exceeded": "The quota of this Speech resource is used up.",
+      "cannot_connect": "Cannot reach Azure. Check the region and the network.",
+      "invalid_region": "Invalid region. Use the short name, e.g. westeurope.",
+      "invalid_language": "Azure does not accept this language.",
+      "unknown": "Unexpected error, see the log."
+    },
+    "abort": {
+      "already_configured": "This key is already configured.",
+      "reauth_successful": "The key was updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Azure STT settings",
+        "description": "Changing the region or language checks the key again.",
+        "data": {
+          "region": "Region",
+          "language": "Default language",
+          "tier": "Resource tier"
+        },
+        "data_description": {
+          "tier": "F0 allows only one request at a time; others wait in a queue."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Azure rejected the key for this region.",
+      "quota_exceeded": "The quota of this Speech resource is used up.",
+      "cannot_connect": "Cannot reach Azure. Check the region and the network.",
+      "invalid_region": "Invalid region. Use the short name, e.g. westeurope.",
+      "invalid_language": "Azure does not accept this language.",
+      "unknown": "Unexpected error, see the log."
+    }
+  },
+  "selector": {
+    "tier": {
+      "options": {
+        "f0": "Free (F0)",
+        "s0": "Paid (S0)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "idle": "Idle",
+          "listening": "Listening",
+          "queued": "Queued",
+          "processing": "Processing"
+        },
+        "state_attributes": {
+          "tier": { "name": "Tier" },
+          "region": { "name": "Region" },
+          "language": { "name": "Language" },
+          "active_requests": { "name": "Active requests" },
+          "queued_requests": { "name": "Queued requests" },
+          "total_requests": { "name": "Total requests" },
+          "failed_requests": { "name": "Failed requests" },
+          "last_status": { "name": "Last status" },
+          "last_error": { "name": "Last error" },
+          "last_latency_ms": { "name": "Last latency (ms)" },
+          "last_queue_wait_ms": { "name": "Last queue wait (ms)" },
+          "last_audio_seconds": { "name": "Last audio length (s)" },
+          "last_confidence": { "name": "Last confidence" },
+          "last_truncated": { "name": "Last audio cut at 60 s" }
+        }
+      }
+    }
+  }
+}
