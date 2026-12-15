@@ -6,7 +6,7 @@ import logging
 import aiohttp
 import pytest
 
-from azure_stt.api import (
+from azure_speech.api import (
     AuthError,
     AzureSttClient,
     BadRequestError,

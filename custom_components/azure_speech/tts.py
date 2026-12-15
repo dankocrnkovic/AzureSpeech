@@ -53,9 +53,6 @@ def _float_or_none(value: Any) -> float | None:
 class AzureTextToSpeechEntity(TextToSpeechEntity):
     """Speak with any Azure voice, forcing the spoken language via SSML."""
 
-    _attr_has_entity_name = True
-    # HA's TTS manager refuses an engine whose name is None.
-    _attr_translation_key = "speech"
     _attr_supported_options = [
         TTS_OPTION_VOICE,
         TTS_OPTION_STYLE,
@@ -67,6 +64,10 @@ class AzureTextToSpeechEntity(TextToSpeechEntity):
         """Initialize the entity."""
         self._entry = entry
         runtime = entry.runtime_data
+        # HA's TTS manager refuses an engine whose name is None; the entry
+        # title gives the entity id tts.<title>, e.g. tts.azure_speech.
+        self._attr_has_entity_name = False
+        self._attr_name = entry.title
         self._attr_unique_id = f"{entry.entry_id}_tts"
         self._attr_device_info = device_info(entry)
         self._attr_default_language = runtime.language

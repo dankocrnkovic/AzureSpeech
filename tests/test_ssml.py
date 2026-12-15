@@ -2,7 +2,7 @@
 
 import xml.etree.ElementTree as ET
 
-from azure_stt.ssml import (
+from azure_speech.ssml import (
     billable_characters,
     build_ssml,
     is_dragon_hd,

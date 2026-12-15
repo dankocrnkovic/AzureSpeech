@@ -7,10 +7,10 @@ from aiohttp import web
 from aiohttp.test_utils import TestServer
 import pytest
 
-from azure_stt.api import AuthError, BadRequestError, QuotaError
-from azure_stt.state import StateTracker
-from azure_stt.tts_api import AzureTtsClient, voices_for_language
-from azure_stt.tts_service import Synthesizer, VoiceSettings
+from azure_speech.api import AuthError, BadRequestError, QuotaError
+from azure_speech.state import StateTracker
+from azure_speech.tts_api import AzureTtsClient, voices_for_language
+from azure_speech.tts_service import Synthesizer, VoiceSettings
 
 SECRET = "tts-SECRET-key-0123456789"
 AUDIO = b"ID3" + bytes(range(256)) * 40

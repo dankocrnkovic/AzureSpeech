@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from azure_stt.limiter import QueueFullError, QueueTimeoutError, RequestLimiter
+from azure_speech.limiter import QueueFullError, QueueTimeoutError, RequestLimiter
 
 
 async def test_f0_serializes_in_arrival_order() -> None:

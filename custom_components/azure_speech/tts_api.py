@@ -83,7 +83,7 @@ class AzureTtsClient:
                     "Ocp-Apim-Subscription-Key": self.__api_key,
                     "Content-Type": "application/ssml+xml",
                     "X-Microsoft-OutputFormat": OUTPUT_FORMAT,
-                    "User-Agent": "HomeAssistant-azure_stt",
+                    "User-Agent": "HomeAssistant-azure_speech",
                 },
                 timeout=self._timeout(),
             )

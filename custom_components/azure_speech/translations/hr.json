@@ -146,11 +146,6 @@
       "tts_characters": {
         "name": "Znakovi poslani Azure TTS-u"
       }
-    },
-    "tts": {
-      "speech": {
-        "name": "Govor"
-      }
     }
   }
 }

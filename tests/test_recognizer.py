@@ -7,10 +7,10 @@ import wave
 import aiohttp
 import pytest
 
-from azure_stt.api import AzureSttClient
-from azure_stt.limiter import RequestLimiter
-from azure_stt.recognizer import Recognizer, resolve_language
-from azure_stt.state import StateTracker
+from azure_speech.api import AzureSttClient
+from azure_speech.limiter import RequestLimiter
+from azure_speech.recognizer import Recognizer, resolve_language
+from azure_speech.state import StateTracker
 
 from fake_azure import FakeAzure
 

@@ -9,7 +9,7 @@ import time
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
-from azure_stt.wav import parse_wav_header
+from azure_speech.wav import parse_wav_header
 
 
 @dataclass

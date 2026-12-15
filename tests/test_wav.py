@@ -6,8 +6,8 @@ import io
 
 import pytest
 
-from azure_stt.const import MAX_AUDIO_SECONDS
-from azure_stt.wav import (
+from azure_speech.const import MAX_AUDIO_SECONDS
+from azure_speech.wav import (
     WavFormatError,
     build_wav_header,
     is_riff,

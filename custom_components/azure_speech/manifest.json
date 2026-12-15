@@ -1,5 +1,5 @@
 {
-  "domain": "azure_stt",
+  "domain": "azure_speech",
   "name": "Azure Speech",
   "codeowners": [],
   "config_flow": true,
@@ -7,5 +7,5 @@
   "integration_type": "service",
   "iot_class": "cloud_push",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

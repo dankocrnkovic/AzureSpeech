@@ -1,4 +1,4 @@
-"""Config flow for Azure STT: key, region, language, tier; options; reauth."""
+"""Config flow for Azure Speech: key, region, language, tier; options; reauth."""
 
 from collections.abc import Mapping
 import logging
@@ -118,7 +118,7 @@ async def _validate(
 
 
 class AzureSttConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up Azure STT."""
+    """Set up Azure Speech."""
 
     VERSION = 1
 

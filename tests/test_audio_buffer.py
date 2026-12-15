@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from azure_stt.audio_buffer import AudioBuffer, AudioStreamAborted
+from azure_speech.audio_buffer import AudioBuffer, AudioStreamAborted
 
 
 async def _collect(buffer: AudioBuffer) -> list[bytes]:

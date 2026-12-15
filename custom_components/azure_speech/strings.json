@@ -146,11 +146,6 @@
       "tts_characters": {
         "name": "Characters sent to Azure TTS"
       }
-    },
-    "tts": {
-      "speech": {
-        "name": "Speech"
-      }
     }
   }
 }

@@ -154,7 +154,7 @@ class Recognizer:
         buffer = AudioBuffer()
         state = _RequestState()
         pump = asyncio.create_task(
-            self._pump(stream, buffer, state), name="azure_stt audio pump"
+            self._pump(stream, buffer, state), name="azure_speech audio pump"
         )
         outcome: Outcome | None = None
         try:

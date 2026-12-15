@@ -2,7 +2,7 @@
 
 import pytest
 
-from azure_stt.state import LastRequest, StateTracker
+from azure_speech.state import LastRequest, StateTracker
 
 
 def test_single_request_transitions() -> None:

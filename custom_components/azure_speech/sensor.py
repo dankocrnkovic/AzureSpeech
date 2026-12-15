@@ -40,7 +40,7 @@ async def async_setup_entry(
 
 
 class AzureSttStateSensor(SensorEntity):
-    """Show what the Azure STT entity is doing."""
+    """Show what the speech-to-text entity is doing."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "status"

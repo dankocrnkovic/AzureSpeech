@@ -1,4 +1,4 @@
-"""Constants for the Azure STT integration.
+"""Constants for the Azure Speech integration.
 
 This module must not import Home Assistant so the core logic can be unit
 tested without it.
@@ -6,7 +6,7 @@ tested without it.
 
 from typing import Final
 
-DOMAIN: Final = "azure_stt"
+DOMAIN: Final = "azure_speech"
 
 CONF_API_KEY: Final = "api_key"
 CONF_REGION: Final = "region"
@@ -24,7 +24,7 @@ TIERS: Final = [TIER_FREE, TIER_STANDARD]
 DEFAULT_REGION: Final = "westeurope"
 DEFAULT_LANGUAGE: Final = "hr-HR"
 DEFAULT_TIER: Final = TIER_FREE
-DEFAULT_TITLE: Final = "Azure STT"
+DEFAULT_TITLE: Final = "Azure Speech"
 DEFAULT_TTS_VOICE: Final = "hr-HR-GabrijelaNeural"
 
 # Options a TTS call can carry (the pipeline sets "voice").
