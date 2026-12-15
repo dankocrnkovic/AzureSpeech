@@ -24,7 +24,7 @@ F0 ima 5 audio sati besplatno mjesečno.
 - Ne broji: provjeru ključa iz forme (~1 s) ni druge aplikacije na istom Speech resursu.
 - TTS: `sensor.azure_stt_characters_sent_to_azure_tts` broji znakove kako Azure naplaćuje
   (sav SSML osim `<speak>`/`<voice>`, kineski znakovi dvaput, samo uspješni zahtjevi);
-  helper `sensor.azure_tts_mjesecni_znakovi` (mjesečni). Ne broji odgovore iz HA TTS
+  helper `sensor.azure_speech_azure_tts_mjesecni_znakovi` (mjesečni). Ne broji odgovore iz HA TTS
   predmemorije ni probnu rečenicu iz postavki. F0: 0,5 M znakova/mjesec (Neural);
   cijena S0 West Europe: Neural 15 USD, Neural HD 22 USD po 1 M znakova.
 
