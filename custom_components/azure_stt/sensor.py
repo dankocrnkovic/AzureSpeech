@@ -1,4 +1,6 @@
-"""State sensor: idle / listening / queued / processing.
+"""Sensors: STT state, audio sent to Azure, TTS characters sent to Azure.
+
+State sensor: idle / listening / queued / processing.
 
 The STT entity cannot show this itself: in Home Assistant Core 2026.12
 ``SpeechToTextEntity.state`` is ``@final`` and always holds the time of the
@@ -28,7 +30,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the state sensor."""
-    async_add_entities([AzureSttStateSensor(entry), AzureSttAudioSentSensor(entry)])
+    async_add_entities(
+        [
+            AzureSttStateSensor(entry),
+            AzureSttAudioSentSensor(entry),
+            AzureTtsCharactersSensor(entry),
+        ]
+    )
 
 
 class AzureSttStateSensor(SensorEntity):
@@ -137,3 +145,48 @@ class AzureSttAudioSentSensor(RestoreSensor):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the unrounded audio length too."""
         return {"exact_seconds": round(self._tracker.sent_seconds, 2)}
+
+
+class AzureTtsCharactersSensor(RestoreSensor):
+    """Characters sent to Azure text to speech, counted as Azure bills them.
+
+    Azure bills every character of a successfully processed request,
+    including SSML markup except the <speak> and <voice> tags (so a <lang>
+    element counts), and counts Chinese characters twice. Answers that Home
+    Assistant plays from its TTS cache are not sent and not counted. A
+    Utility Meter helper with a monthly cycle turns this into monthly usage.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "tts_characters"
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_native_unit_of_measurement = "characters"
+    _attr_suggested_display_precision = 0
+    _attr_should_poll = False
+
+    def __init__(self, entry: AzureSttConfigEntry) -> None:
+        """Initialize the sensor."""
+        self._tracker = entry.runtime_data.tracker
+        self._attr_unique_id = f"{entry.entry_id}_tts_characters"
+        self._attr_device_info = device_info(entry)
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        """Restore the total and follow the tracker."""
+        await super().async_added_to_hass()
+        if (data := await self.async_get_last_sensor_data()) is not None:
+            try:
+                self._tracker.restore_tts_characters(int(float(data.native_value)))  # type: ignore[arg-type]
+            except TypeError, ValueError:
+                pass
+        self.async_on_remove(self._tracker.add_usage_listener(self._handle_change))
+
+    @callback
+    def _handle_change(self) -> None:
+        self.async_write_ha_state()
+
+    @property
+    @override
+    def native_value(self) -> int:
+        """Return billed characters so far."""
+        return self._tracker.tts_characters

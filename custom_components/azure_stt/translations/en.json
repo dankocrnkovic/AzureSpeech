@@ -41,15 +41,24 @@
   "options": {
     "step": {
       "init": {
-        "title": "Azure STT settings",
-        "description": "Changing the region or language checks the key again.",
+        "title": "Azure Speech settings",
+        "description": "Changing the region or language checks the key again. Changing the voice synthesizes a short test sentence (a few billed characters).",
         "data": {
           "region": "Region",
           "language": "Default language",
-          "tier": "Resource tier"
+          "tier": "Resource tier",
+          "tts_voice": "Voice",
+          "tts_style": "Speaking style",
+          "tts_style_degree": "Style intensity",
+          "tts_temperature": "Temperature (HD voices)"
         },
         "data_description": {
-          "tier": "F0 allows only one request at a time; others wait in a queue."
+          "tier": "F0 allows only one request at a time; others wait in a queue.",
+          "language": "Language for speech recognition and the language every voice speaks.",
+          "tts_voice": "Full Azure voice name, e.g. hr-HR-GabrijelaNeural, it-IT-IsabellaMultilingualNeural or de-DE-Seraphina:DragonHDLatestNeural. A voice from another language speaks the language above.",
+          "tts_style": "Optional, e.g. cheerful or calm. Ignored by Dragon HD voices; must be a style the voice supports.",
+          "tts_style_degree": "Optional, 0.01 to 2 (default 1).",
+          "tts_temperature": "Optional, 0 to 1, only Dragon HD voices: lower is steadier, higher more varied."
         }
       }
     },
@@ -59,7 +68,8 @@
       "cannot_connect": "Cannot reach Azure. Check the region and the network.",
       "invalid_region": "Invalid region. Use the short name, e.g. westeurope.",
       "invalid_language": "Azure does not accept this language.",
-      "unknown": "Unexpected error, see the log."
+      "unknown": "Unexpected error, see the log.",
+      "invalid_voice": "Azure did not accept this voice (or style) for this resource."
     }
   },
   "selector": {
@@ -132,6 +142,14 @@
             "name": "Unrounded seconds"
           }
         }
+      },
+      "tts_characters": {
+        "name": "Characters sent to Azure TTS"
+      }
+    },
+    "tts": {
+      "speech": {
+        "name": "Speech"
       }
     }
   }

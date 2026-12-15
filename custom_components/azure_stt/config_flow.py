@@ -15,6 +15,9 @@ from homeassistant.config_entries import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -33,15 +36,22 @@ from .api import (
     is_valid_region,
     normalize_region,
 )
+from .ssml import build_ssml
+from .tts_api import AzureTtsClient, voices_for_language
 from .const import (
     CONF_API_KEY,
     CONF_LANGUAGE,
     CONF_REGION,
     CONF_TIER,
+    CONF_TTS_STYLE,
+    CONF_TTS_STYLE_DEGREE,
+    CONF_TTS_TEMPERATURE,
+    CONF_TTS_VOICE,
     DEFAULT_LANGUAGE,
     DEFAULT_REGION,
     DEFAULT_TIER,
     DEFAULT_TITLE,
+    DEFAULT_TTS_VOICE,
     DOMAIN,
     SUPPORTED_LANGUAGES,
     TIERS,
@@ -182,6 +192,70 @@ class AzureSttConfigFlow(ConfigFlow, domain=DOMAIN):
         return AzureSttOptionsFlow()
 
 
+TTS_KEYS = (CONF_TTS_VOICE, CONF_TTS_STYLE, CONF_TTS_STYLE_DEGREE, CONF_TTS_TEMPERATURE)
+TTS_CHECK_TEXT = "U redu."
+
+
+def _tts_schema(voice_options: list[dict[str, str]]) -> dict[Any, Any]:
+    voice_selector: Any
+    if voice_options:
+        voice_selector = SelectSelector(
+            SelectSelectorConfig(
+                options=voice_options,
+                mode=SelectSelectorMode.DROPDOWN,
+                custom_value=True,
+            )
+        )
+    else:
+        voice_selector = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
+    return {
+        probatio.Required(CONF_TTS_VOICE, default=DEFAULT_TTS_VOICE): voice_selector,
+        probatio.Optional(CONF_TTS_STYLE): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.TEXT)
+        ),
+        probatio.Optional(CONF_TTS_STYLE_DEGREE): NumberSelector(
+            NumberSelectorConfig(
+                min=0.01, max=2, step=0.01, mode=NumberSelectorMode.BOX
+            )
+        ),
+        probatio.Optional(CONF_TTS_TEMPERATURE): NumberSelector(
+            NumberSelectorConfig(min=0, max=1, step=0.05, mode=NumberSelectorMode.BOX)
+        ),
+    }
+
+
+async def _validate_tts(
+    hass: HomeAssistant, api_key: str, region: str, language: str, settings: Mapping[str, Any]
+) -> dict[str, str]:
+    """Synthesize a two-word sentence with the chosen voice."""
+    request = build_ssml(
+        TTS_CHECK_TEXT,
+        str(settings[CONF_TTS_VOICE]),
+        language,
+        style=settings.get(CONF_TTS_STYLE) or None,
+        style_degree=settings.get(CONF_TTS_STYLE_DEGREE),
+        temperature=settings.get(CONF_TTS_TEMPERATURE),
+    )
+    client = AzureTtsClient(async_get_clientsession(hass), api_key, region)
+    try:
+        audio = await client.synthesize(request.ssml)
+    except AuthError:
+        return {"base": "invalid_auth"}
+    except QuotaError:
+        return {"base": "quota_exceeded"}
+    except BadRequestError:
+        return {CONF_TTS_VOICE: "invalid_voice"}
+    except AzureSttError as err:
+        _LOGGER.warning("Azure TTS check failed: %s", err.code)
+        return {"base": "cannot_connect"}
+    except Exception:
+        _LOGGER.exception("Unexpected error while checking the Azure voice")
+        return {"base": "unknown"}
+    if not audio:
+        return {CONF_TTS_VOICE: "invalid_voice"}
+    return {}
+
+
 class AzureSttOptionsFlow(OptionsFlowWithReload):
     """Change tier, region and language later."""
 
@@ -190,39 +264,75 @@ class AzureSttOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         """Show the settings."""
         entry = self.config_entry
-        current = {
-            CONF_REGION: entry.options.get(CONF_REGION, entry.data.get(CONF_REGION)),
-            CONF_LANGUAGE: entry.options.get(
-                CONF_LANGUAGE, entry.data.get(CONF_LANGUAGE, DEFAULT_LANGUAGE)
-            ),
-            CONF_TIER: entry.options.get(
-                CONF_TIER, entry.data.get(CONF_TIER, DEFAULT_TIER)
-            ),
+
+        def current_value(key: str, default: Any = None) -> Any:
+            return entry.options.get(key, entry.data.get(key, default))
+
+        current: dict[str, Any] = {
+            CONF_REGION: current_value(CONF_REGION),
+            CONF_LANGUAGE: current_value(CONF_LANGUAGE, DEFAULT_LANGUAGE),
+            CONF_TIER: current_value(CONF_TIER, DEFAULT_TIER),
+            CONF_TTS_VOICE: current_value(CONF_TTS_VOICE, DEFAULT_TTS_VOICE),
         }
+        for key in (CONF_TTS_STYLE, CONF_TTS_STYLE_DEGREE, CONF_TTS_TEMPERATURE):
+            if (value := current_value(key)) not in (None, ""):
+                current[key] = value
+
         errors: dict[str, str] = {}
         if user_input is not None:
-            new = {
+            new: dict[str, Any] = {
                 CONF_REGION: normalize_region(user_input[CONF_REGION]),
                 CONF_LANGUAGE: user_input[CONF_LANGUAGE].strip(),
                 CONF_TIER: user_input[CONF_TIER],
+                CONF_TTS_VOICE: str(user_input[CONF_TTS_VOICE]).strip(),
             }
+            if style := str(user_input.get(CONF_TTS_STYLE) or "").strip():
+                new[CONF_TTS_STYLE] = style
+            for key in (CONF_TTS_STYLE_DEGREE, CONF_TTS_TEMPERATURE):
+                if user_input.get(key) is not None:
+                    new[key] = float(user_input[key])
+
+            api_key = entry.data[CONF_API_KEY]
             if (
                 new[CONF_REGION] != current[CONF_REGION]
                 or new[CONF_LANGUAGE] != current[CONF_LANGUAGE]
             ):
                 # The key belongs to one region; check the new combination.
                 errors = await _validate(
-                    self.hass,
-                    entry.data[CONF_API_KEY],
-                    new[CONF_REGION],
-                    new[CONF_LANGUAGE],
+                    self.hass, api_key, new[CONF_REGION], new[CONF_LANGUAGE]
+                )
+            tts_changed = new[CONF_LANGUAGE] != current[CONF_LANGUAGE] or any(
+                new.get(key) != current.get(key) for key in TTS_KEYS
+            )
+            if not errors and tts_changed:
+                # Costs a few characters; tells at once if the voice works.
+                errors = await _validate_tts(
+                    self.hass, api_key, new[CONF_REGION], new[CONF_LANGUAGE], new
                 )
             if not errors:
                 return self.async_create_entry(data=new)
             current = new
 
+        voice_options: list[dict[str, str]] = []
+        runtime = getattr(entry, "runtime_data", None)
+        if runtime is not None and runtime.voices:
+            voice_options = [
+                {"value": voice_id, "label": label}
+                for voice_id, label in voices_for_language(
+                    runtime.voices, str(current[CONF_LANGUAGE])
+                )
+            ]
+            if current[CONF_TTS_VOICE] not in {o["value"] for o in voice_options}:
+                voice_options.insert(
+                    0,
+                    {"value": current[CONF_TTS_VOICE], "label": current[CONF_TTS_VOICE]},
+                )
+
+        schema = probatio.Schema(
+            {**_settings_schema(current), **_tts_schema(voice_options)}
+        )
         return self.async_show_form(
             step_id="init",
-            data_schema=probatio.Schema(_settings_schema(current)),
+            data_schema=self.add_suggested_values_to_schema(schema, current),
             errors=errors,
         )

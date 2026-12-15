@@ -41,15 +41,24 @@
   "options": {
     "step": {
       "init": {
-        "title": "Postavke Azure STT-a",
-        "description": "Promjena regije ili jezika ponovno provjerava ključ.",
+        "title": "Postavke Azure Speecha",
+        "description": "Promjena regije ili jezika ponovno provjerava ključ. Promjena glasa izgovara kratku probnu rečenicu (nekoliko naplaćenih znakova).",
         "data": {
           "region": "Regija",
           "language": "Zadani jezik",
-          "tier": "Razina resursa"
+          "tier": "Razina resursa",
+          "tts_voice": "Glas",
+          "tts_style": "Stil govora",
+          "tts_style_degree": "Jačina stila",
+          "tts_temperature": "Temperatura (HD glasovi)"
         },
         "data_description": {
-          "tier": "F0 dopušta samo jedan zahtjev odjednom; ostali čekaju u redu."
+          "tier": "F0 dopušta samo jedan zahtjev odjednom; ostali čekaju u redu.",
+          "language": "Jezik za prepoznavanje govora i jezik kojim govori svaki glas.",
+          "tts_voice": "Puni Azure naziv glasa, npr. hr-HR-GabrijelaNeural, it-IT-IsabellaMultilingualNeural ili de-DE-Seraphina:DragonHDLatestNeural. Glas drugog jezika govori jezik iznad.",
+          "tts_style": "Neobavezno, npr. cheerful ili calm. Dragon HD glasovi ga ignoriraju; mora biti stil koji glas podržava.",
+          "tts_style_degree": "Neobavezno, 0,01 do 2 (zadano 1).",
+          "tts_temperature": "Neobavezno, 0 do 1, samo Dragon HD glasovi: niže je ujednačenije, više raznolikije."
         }
       }
     },
@@ -59,7 +68,8 @@
       "cannot_connect": "Azure nije dostupan. Provjeri regiju i mrežu.",
       "invalid_region": "Neispravna regija. Upiši kratki naziv, npr. westeurope.",
       "invalid_language": "Azure ne prihvaća ovaj jezik.",
-      "unknown": "Neočekivana greška, pogledaj zapisnik."
+      "unknown": "Neočekivana greška, pogledaj zapisnik.",
+      "invalid_voice": "Azure nije prihvatio ovaj glas (ili stil) za ovaj resurs."
     }
   },
   "selector": {
@@ -132,6 +142,14 @@
             "name": "Sekunde bez zaokruživanja"
           }
         }
+      },
+      "tts_characters": {
+        "name": "Znakovi poslani Azure TTS-u"
+      }
+    },
+    "tts": {
+      "speech": {
+        "name": "Govor"
       }
     }
   }

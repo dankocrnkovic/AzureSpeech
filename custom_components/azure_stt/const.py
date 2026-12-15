@@ -12,6 +12,10 @@ CONF_API_KEY: Final = "api_key"
 CONF_REGION: Final = "region"
 CONF_LANGUAGE: Final = "language"
 CONF_TIER: Final = "tier"
+CONF_TTS_VOICE: Final = "tts_voice"
+CONF_TTS_STYLE: Final = "tts_style"
+CONF_TTS_STYLE_DEGREE: Final = "tts_style_degree"
+CONF_TTS_TEMPERATURE: Final = "tts_temperature"
 
 TIER_FREE: Final = "f0"
 TIER_STANDARD: Final = "s0"
@@ -21,6 +25,13 @@ DEFAULT_REGION: Final = "westeurope"
 DEFAULT_LANGUAGE: Final = "hr-HR"
 DEFAULT_TIER: Final = TIER_FREE
 DEFAULT_TITLE: Final = "Azure STT"
+DEFAULT_TTS_VOICE: Final = "hr-HR-GabrijelaNeural"
+
+# Options a TTS call can carry (the pipeline sets "voice").
+TTS_OPTION_VOICE: Final = "voice"
+TTS_OPTION_STYLE: Final = "style"
+TTS_OPTION_STYLE_DEGREE: Final = "style_degree"
+TTS_OPTION_TEMPERATURE: Final = "temperature"
 
 # Audio the entity accepts (what the wall panels send).
 SAMPLE_RATE: Final = 16000

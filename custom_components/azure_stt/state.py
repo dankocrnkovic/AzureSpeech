@@ -45,6 +45,9 @@ class StateTracker:
     # usage sensor). Billed seconds: each attempt rounded up to a second.
     billed_seconds: int = 0
     sent_seconds: float = 0.0
+    # Characters sent to Azure text to speech, counted as Azure bills them.
+    tts_characters: int = 0
+    tts_requests: int = 0
     _usage_listeners: list[Callable[[], None]] = field(default_factory=list)
 
     @property
@@ -124,6 +127,17 @@ class StateTracker:
         self.sent_seconds += sent_seconds
         for listener in list(self._usage_listeners):
             listener()
+
+    def add_tts_characters(self, characters: int) -> None:
+        """Count characters of one successful synthesis."""
+        self.tts_characters += characters
+        self.tts_requests += 1
+        for listener in list(self._usage_listeners):
+            listener()
+
+    def restore_tts_characters(self, characters: int) -> None:
+        """Continue counting from a value saved before a restart."""
+        self.tts_characters = max(self.tts_characters, characters)
 
     def restore_usage(self, billed_seconds: int, sent_seconds: float) -> None:
         """Continue counting from a value saved before a restart."""
