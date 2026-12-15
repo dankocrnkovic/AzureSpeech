@@ -81,20 +81,56 @@
           "processing": "Obrađuje"
         },
         "state_attributes": {
-          "tier": { "name": "Razina" },
-          "region": { "name": "Regija" },
-          "language": { "name": "Jezik" },
-          "active_requests": { "name": "Aktivni zahtjevi" },
-          "queued_requests": { "name": "Zahtjevi u redu" },
-          "total_requests": { "name": "Ukupno zahtjeva" },
-          "failed_requests": { "name": "Neuspjeli zahtjevi" },
-          "last_status": { "name": "Zadnji status" },
-          "last_error": { "name": "Zadnja greška" },
-          "last_latency_ms": { "name": "Zadnje kašnjenje (ms)" },
-          "last_queue_wait_ms": { "name": "Zadnje čekanje u redu (ms)" },
-          "last_audio_seconds": { "name": "Duljina zadnje snimke (s)" },
-          "last_confidence": { "name": "Zadnja pouzdanost" },
-          "last_truncated": { "name": "Zadnja snimka odrezana na 60 s" }
+          "tier": {
+            "name": "Razina"
+          },
+          "region": {
+            "name": "Regija"
+          },
+          "language": {
+            "name": "Jezik"
+          },
+          "active_requests": {
+            "name": "Aktivni zahtjevi"
+          },
+          "queued_requests": {
+            "name": "Zahtjevi u redu"
+          },
+          "total_requests": {
+            "name": "Ukupno zahtjeva"
+          },
+          "failed_requests": {
+            "name": "Neuspjeli zahtjevi"
+          },
+          "last_status": {
+            "name": "Zadnji status"
+          },
+          "last_error": {
+            "name": "Zadnja greška"
+          },
+          "last_latency_ms": {
+            "name": "Zadnje kašnjenje (ms)"
+          },
+          "last_queue_wait_ms": {
+            "name": "Zadnje čekanje u redu (ms)"
+          },
+          "last_audio_seconds": {
+            "name": "Duljina zadnje snimke (s)"
+          },
+          "last_confidence": {
+            "name": "Zadnja pouzdanost"
+          },
+          "last_truncated": {
+            "name": "Zadnja snimka odrezana na 60 s"
+          }
+        }
+      },
+      "audio_sent": {
+        "name": "Zvuk poslan Azureu",
+        "state_attributes": {
+          "exact_seconds": {
+            "name": "Sekunde bez zaokruživanja"
+          }
         }
       }
     }

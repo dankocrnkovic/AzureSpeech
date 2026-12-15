@@ -81,20 +81,56 @@
           "processing": "Processing"
         },
         "state_attributes": {
-          "tier": { "name": "Tier" },
-          "region": { "name": "Region" },
-          "language": { "name": "Language" },
-          "active_requests": { "name": "Active requests" },
-          "queued_requests": { "name": "Queued requests" },
-          "total_requests": { "name": "Total requests" },
-          "failed_requests": { "name": "Failed requests" },
-          "last_status": { "name": "Last status" },
-          "last_error": { "name": "Last error" },
-          "last_latency_ms": { "name": "Last latency (ms)" },
-          "last_queue_wait_ms": { "name": "Last queue wait (ms)" },
-          "last_audio_seconds": { "name": "Last audio length (s)" },
-          "last_confidence": { "name": "Last confidence" },
-          "last_truncated": { "name": "Last audio cut at 60 s" }
+          "tier": {
+            "name": "Tier"
+          },
+          "region": {
+            "name": "Region"
+          },
+          "language": {
+            "name": "Language"
+          },
+          "active_requests": {
+            "name": "Active requests"
+          },
+          "queued_requests": {
+            "name": "Queued requests"
+          },
+          "total_requests": {
+            "name": "Total requests"
+          },
+          "failed_requests": {
+            "name": "Failed requests"
+          },
+          "last_status": {
+            "name": "Last status"
+          },
+          "last_error": {
+            "name": "Last error"
+          },
+          "last_latency_ms": {
+            "name": "Last latency (ms)"
+          },
+          "last_queue_wait_ms": {
+            "name": "Last queue wait (ms)"
+          },
+          "last_audio_seconds": {
+            "name": "Last audio length (s)"
+          },
+          "last_confidence": {
+            "name": "Last confidence"
+          },
+          "last_truncated": {
+            "name": "Last audio cut at 60 s"
+          }
+        }
+      },
+      "audio_sent": {
+        "name": "Audio sent to Azure",
+        "state_attributes": {
+          "exact_seconds": {
+            "name": "Unrounded seconds"
+          }
         }
       }
     }

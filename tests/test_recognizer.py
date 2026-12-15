@@ -304,3 +304,45 @@ def test_resolve_language() -> None:
     assert resolve_language("hr_hr", "hr-HR", supported) == "hr-HR"
     assert resolve_language("de", "hr-HR", supported) == "de-DE"
     assert resolve_language("xx", "hr-HR", supported) == "hr-HR"
+
+
+# --- usage (billed audio) ------------------------------------------------
+
+
+async def test_usage_rounds_each_request_up(fake, session) -> None:
+    recognizer, tracker, _ = build(session, fake)
+    calls: list[int] = []
+    tracker.add_usage_listener(lambda: calls.append(tracker.billed_seconds))
+    await recognizer.recognize(speech(5, 0.001), "hr-HR")  # 0.5 s
+    await recognizer.recognize(speech(12, 0.001), "hr-HR")  # 1.2 s
+    assert tracker.billed_seconds == 1 + 2
+    assert tracker.sent_seconds == pytest.approx(1.7)
+    assert calls == [1, 3]
+
+
+async def test_usage_counts_every_attempt(fake, session) -> None:
+    fake.responses.append((429, "Too many requests"))
+    recognizer, tracker, _ = build(session, fake)
+    await recognizer.recognize(speech(15, 0.001), "hr-HR")  # 1.5 s, sent twice
+    assert tracker.billed_seconds == 4
+    assert tracker.sent_seconds == pytest.approx(3.0)
+
+
+async def test_no_usage_when_nothing_was_sent(fake, session) -> None:
+    recognizer, tracker, _ = build(session, fake, tier_limit=1, max_wait=0.05)
+
+    async def later():
+        await asyncio.sleep(0.02)
+        return await recognizer.recognize(speech(2, 0.01), "hr-HR")
+
+    _, b = await asyncio.gather(recognizer.recognize(speech(10, 0.02), "hr-HR"), later())
+    assert b.error == "queue_timeout"
+    assert tracker.billed_seconds == 1  # only request A (1.0 s)
+
+
+async def test_usage_of_cut_audio(fake, session) -> None:
+    limit = 32000 * 2 + 3200  # 2.1 s
+    recognizer, tracker, _ = build(session, fake, max_audio_bytes=limit)
+    await recognizer.recognize(speech(40, 0.001), "hr-HR")
+    assert tracker.billed_seconds == 3
+    assert tracker.sent_seconds == pytest.approx(2.1)

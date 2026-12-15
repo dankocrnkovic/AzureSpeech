@@ -13,10 +13,11 @@ audio is kept in the buffer and sent as soon as the slot is free.
 """
 
 import asyncio
-from collections.abc import AsyncIterable, Callable
+from collections.abc import AsyncIterable, AsyncIterator, Callable
 import contextlib
 from dataclasses import dataclass
 import logging
+import math
 import time
 from typing import Protocol
 
@@ -307,9 +308,10 @@ class Recognizer:
         attempt = 0
         while True:
             attempt += 1
+            counter = _SentCounter()
             try:
                 result = await self._client.recognize(
-                    language, buffer.read(), on_audio_sent=on_audio_sent
+                    language, counter.wrap(buffer.read()), on_audio_sent=on_audio_sent
                 )
             except AzureSttError as err:
                 stream_error = _pump_error(pump) if pump.done() else None
@@ -331,6 +333,14 @@ class Recognizer:
                 return self._failure(err.code, buffer, state, queued_at, attempt)
             except AudioStreamAborted:
                 return self._failure(ERROR_STREAM, buffer, state, queued_at, attempt)
+            finally:
+                # Azure bills the audio sent, in one-second increments. Every
+                # attempt that sent audio is counted, rounded up (conservative).
+                if counter.sent:
+                    self._tracker.add_usage(
+                        math.ceil(counter.sent / BYTES_PER_SECOND),
+                        counter.sent / BYTES_PER_SECOND,
+                    )
             break
 
         now = self._clock()
@@ -398,6 +408,18 @@ class Recognizer:
             truncated=state.truncated,
             attempts=attempts,
         )
+
+
+class _SentCounter:
+    """Count the PCM bytes handed to the HTTP client in one attempt."""
+
+    def __init__(self) -> None:
+        self.sent = 0
+
+    async def wrap(self, audio: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+        async for chunk in audio:
+            self.sent += len(chunk)
+            yield chunk
 
 
 @dataclass

@@ -46,3 +46,14 @@ def test_listener_removal_and_invalid_phase() -> None:
     assert calls == []
     with pytest.raises(ValueError):
         tracker.set_phase(0, "idle")
+
+
+def test_usage_restore_never_goes_down() -> None:
+    tracker = StateTracker()
+    tracker.add_usage(3, 2.4)
+    tracker.restore_usage(100, 95.5)
+    assert (tracker.billed_seconds, tracker.sent_seconds) == (100, 95.5)
+    tracker.restore_usage(5, 1.0)
+    assert tracker.billed_seconds == 100
+    tracker.add_usage(1, 0.3)
+    assert tracker.billed_seconds == 101

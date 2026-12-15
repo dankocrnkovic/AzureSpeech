@@ -41,6 +41,11 @@ class StateTracker:
     last: LastRequest = field(default_factory=LastRequest)
     total_requests: int = 0
     failed_requests: int = 0
+    # Audio sent to Azure since the integration was added (restored by the
+    # usage sensor). Billed seconds: each attempt rounded up to a second.
+    billed_seconds: int = 0
+    sent_seconds: float = 0.0
+    _usage_listeners: list[Callable[[], None]] = field(default_factory=list)
 
     @property
     def state(self) -> str:
@@ -102,6 +107,28 @@ class StateTracker:
         if last.error is not None:
             self.failed_requests += 1
         self._notify()
+
+    def add_usage_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Register a callback for usage changes; return a remover."""
+        self._usage_listeners.append(listener)
+
+        def remove() -> None:
+            if listener in self._usage_listeners:
+                self._usage_listeners.remove(listener)
+
+        return remove
+
+    def add_usage(self, billed_seconds: int, sent_seconds: float) -> None:
+        """Count audio sent to Azure."""
+        self.billed_seconds += billed_seconds
+        self.sent_seconds += sent_seconds
+        for listener in list(self._usage_listeners):
+            listener()
+
+    def restore_usage(self, billed_seconds: int, sent_seconds: float) -> None:
+        """Continue counting from a value saved before a restart."""
+        self.billed_seconds = max(self.billed_seconds, billed_seconds)
+        self.sent_seconds = max(self.sent_seconds, sent_seconds)
 
     def attributes(self) -> dict[str, Any]:
         """Return attributes for the state sensor."""
