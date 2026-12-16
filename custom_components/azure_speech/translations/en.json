@@ -79,6 +79,47 @@
       "invalid_style": "This voice does not have this style. Pick one from the list for the chosen voice."
     }
   },
+  "config_subentries": {
+    "room": {
+      "initiate_flow": {
+        "user": "Add room",
+        "reconfigure": "Change room"
+      },
+      "entry_type": "Room",
+      "step": {
+        "user": {
+          "title": "Add a room",
+          "description": "Replies of this satellite are played on the speaker. Satellites without a room answer themselves, as before.",
+          "data": {
+            "satellite": "Satellite (panel)",
+            "speaker": "Speaker for replies",
+            "mute_panel": "Mute the panel while it answers"
+          },
+          "data_description": {
+            "satellite": "The voice satellite that listens, e.g. a wall panel.",
+            "speaker": "Plays the satellite's replies, e.g. a Google Nest Mini in the same room. It needs to reach Home Assistant's internal URL.",
+            "mute_panel": "Mutes the panel's media player during the conversation, so the reply is heard only from the speaker. The panel still plays it silently and listens again when it ends."
+          }
+        },
+        "reconfigure": {
+          "title": "Change the room",
+          "data": {
+            "satellite": "Satellite (panel)",
+            "speaker": "Speaker for replies",
+            "mute_panel": "Mute the panel while it answers"
+          },
+          "data_description": {
+            "satellite": "The voice satellite that listens, e.g. a wall panel.",
+            "speaker": "Plays the satellite's replies, e.g. a Google Nest Mini in the same room. It needs to reach Home Assistant's internal URL.",
+            "mute_panel": "Mutes the panel's media player during the conversation, so the reply is heard only from the speaker. The panel still plays it silently and listens again when it ends."
+          }
+        }
+      },
+      "error": {
+        "satellite_taken": "This satellite already has a room."
+      }
+    }
+  },
   "selector": {
     "tier": {
       "options": {
@@ -139,6 +180,15 @@
           },
           "last_truncated": {
             "name": "Last audio cut at 60 s"
+          },
+          "replies_played": {
+            "name": "Replies played on room speakers"
+          },
+          "last_reply_speaker": {
+            "name": "Last reply speaker"
+          },
+          "last_reply_error": {
+            "name": "Last reply error"
           }
         }
       },

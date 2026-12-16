@@ -4,6 +4,7 @@ A custom integration that connects Home Assistant's voice assistant to [Azure AI
 
 - **Speech to text** (`stt.azure_speech`). Audio is streamed to Azure as it arrives from the voice satellite, so recognition starts before the speaker has finished.
 - **Text to speech** (`tts.azure_speech`). Any Azure voice can be used, including multilingual and Dragon HD voices, and it can be made to speak the assistant's language.
+- **Replies on a room speaker.** A voice satellite, such as a wall panel, can listen while a speaker in the same room (for example a Google Nest Mini) plays its replies.
 - **Sensors** that show what the integration is doing and how much billable usage it has sent to Azure.
 
 ## Features
@@ -31,11 +32,20 @@ A custom integration that connects Home Assistant's voice assistant to [Azure AI
 - **Per-call options.** `voice`, `style`, `style_degree`, `temperature`, `rate`, `pitch` and `volume` can be set for an individual call and override the integration's defaults. For `rate`, `pitch` and `volume`, a number is a change in percent (`10` means 10 % faster, higher or louder). Values Azure accepts can also be given as text: `+10%`, keywords such as `slow`, `x-fast`, `high` or `loud`, and for pitch also semitones (`+2st`) or hertz (`-20Hz`). An invalid value makes the call fail without sending anything to Azure.
 - **Retries.** A failed request is retried once if the error is temporary and happens before any audio has arrived.
 
+### Replies on a room speaker
+
+- **Listen on one device, answer on another.** For each satellite that has a *room*, the reply of every conversation is played on the room's speaker. It works with any conversation agent, local commands, custom sentences and the short confirmation sound, and with any text-to-speech engine in the assistant.
+- **No extra synthesis.** The speaker plays the same text-to-speech stream that the satellite gets, so the reply is synthesized once. A repeated answer comes from Home Assistant's TTS cache for both.
+- **Muted panel.** Optionally, the satellite's own media player is muted for the conversation and unmuted when it ends. The satellite still plays the reply silently, so it knows when the reply is over, and with a follow-up question it listens again at the right moment.
+- **Head start for Cast speakers.** When the satellite starts listening, an idle Cast speaker (such as a Nest Mini) is told to start its media receiver, so it is ready by the time the reply exists. A speaker that is playing, paused or buffering is left alone.
+- **Fallback.** A satellite without a room, or whose speaker is unavailable, answers itself as before. If the speaker refuses the reply, the satellite is unmuted so the reply is heard from it.
+- **Limits.** Only conversation replies go to the speaker. Announcements (`assist_satellite.announce`) and timer alarms still play on the satellite. If the room's speaker is playing music, the reply interrupts it, and it does not resume. A Cast speaker that was not ready (for example because it was playing music) starts about 1–2 seconds later than the satellite would.
+
 ### Sensors
 
 | Entity | What it shows |
 | --- | --- |
-| `sensor.azure_speech_status` | `idle`, `listening`, `queued` or `processing`. Attributes include active and queued requests, total and failed requests, and details of the last request: status, error, latency, queue wait, audio length, confidence, and whether it was cut at 60 s. Recognized text is never stored. |
+| `sensor.azure_speech_status` | `idle`, `listening`, `queued` or `processing`. Attributes include active and queued requests, total and failed requests, and details of the last request: status, error, latency, queue wait, audio length, confidence, and whether it was cut at 60 s. Recognized text is never stored. It also shows how many replies were played on room speakers, and the speaker and error of the last one. |
 | `sensor.azure_speech_audio_sent_to_azure` | Total seconds of audio sent to Azure for speech to text (`total_increasing`). Each attempt, including retries, is rounded up to a whole second, the way Azure bills. The `exact_seconds` attribute has the unrounded total. |
 | `sensor.azure_speech_characters_sent_to_azure_tts` | Total characters sent to Azure text to speech, counted the way Azure bills them (see [Usage and billing](#usage-and-billing)). |
 
@@ -98,6 +108,22 @@ If Azure later rejects the key (for example, after you regenerate it in the port
 2. Under **Speech-to-text**, choose **Azure Speech** and the language.
 3. Under **Text-to-speech**, choose **Azure Speech**, then a language and a voice.
 
+### Rooms: replies on another speaker
+
+A room links a satellite that listens to a speaker that plays its replies. Open **Settings → Devices & services → Azure Speech** and select **Add room**. Each room is listed under the integration and can be changed or deleted there.
+
+| Field | Description |
+| --- | --- |
+| **Satellite (panel)** | The voice satellite that listens, for example `assist_satellite.bedroom_panel`. Each satellite can have one room. |
+| **Speaker for replies** | The media player that plays the replies, for example `media_player.bedroom_speaker`. |
+| **Mute the panel while it answers** | On by default. Mutes the media player on the satellite's device from the moment the satellite starts processing a command until it is idle again. A panel that was already muted is left alone. |
+
+Rooms apply at once; nothing needs to change in the voice assistant. A satellite without a room keeps answering itself.
+
+The speaker loads the reply from Home Assistant, so it has to reach Home Assistant's internal URL (**Settings → System → Network**). If `tts.speak` already works on that speaker, it does.
+
+How it works: when the satellite starts responding, the integration takes the text-to-speech stream of its current conversation (Home Assistant announces it when the conversation starts) and plays it on the speaker with `media_player.play_media`. It reads the stream from the records Home Assistant keeps for the voice assistant's debug view. If a future Home Assistant version changes these, a warning is logged and the satellites answer themselves.
+
 ### Using text to speech in automations
 
 ```yaml
@@ -119,7 +145,60 @@ Any option you leave out uses the default from the integration's options. Home A
 
 ## Usage and billing
 
-Azure bills speech to text by "hours of audio sent to the service, billed in second increments", and text to speech by characters. Check the [Azure Speech pricing page](https://azure.microsoft.com/pricing/details/cognitive-services/speech-services/) for current free amounts and prices; F0 includes a monthly allowance of audio hours and Neural TTS characters.
+Azure bills speech to text by "hours of audio sent to the service, billed in second increments", and text to speech by characters.
+
+### Free (F0) and paid (S0) compared
+
+| | Free (F0) | Paid (S0), pay as you go |
+|---|---|---|
+| Speech to text (real-time, standard) | 5 audio hours per month | $1.00 per audio hour |
+| Neural text to speech | 0.5 million characters per month | $15 per 1M characters |
+| Neural HD text to speech (`:DragonHD…` voices) | not listed for F0 | $22 per 1M characters |
+| Concurrent speech-to-text requests | 1, not adjustable (this integration queues the rest) | 100 by default, adjustable |
+| Text-to-speech requests | 20 per 60 seconds, not adjustable | 30 per second by default, adjustable up to 1,000 |
+| When the allowance runs out | Azure rejects requests, reported here as `quota`, until the monthly allowance renews | billed per use |
+
+The F0 amounts and quotas are taken from Microsoft's [pricing page](https://azure.microsoft.com/pricing/details/cognitive-services/speech-services/) and [quotas and limits](https://learn.microsoft.com/azure/ai-services/speech-service/speech-services-quotas-and-limits). The S0 prices are list prices in USD for West Europe from the [Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices), checked in December 2026. Prices differ by region and change over time, so check the pricing page before relying on them.
+
+- **Which voices are HD.** Azure's voice list gives each voice a type. `NeuralHD` voices include `:DragonHD` and `:DragonHDOmni` voices, and the `MAI-Voice` voices without "Flash" in the name. `Neural` voices include the ordinary ones (`hr-HR-GabrijelaNeural`, `…MultilingualNeural`), plain `:Dragon` voices such as `en-US-Ava:DragonLatestNeural`, and the "Flash" variants (`:DragonHDFlash`, `MAI-Voice-…-Flash`). The pricing page lists only Neural voices under F0, so an HD voice may not be covered by the free allowance. Use a `Neural` voice if you want to stay safely within the free tier.
+- **Text-to-speech rate on F0.** This integration does not throttle text to speech. More than 20 requests a minute, for example many different announcements on many speakers at once, can be rejected; a rejected request is retried once.
+- **Upgrading.** You can change the tier in the Azure portal (Speech resource → **Pricing tier**). The new quotas may take a few hours to apply. Then set **Resource tier** to **S0** in this integration's options, so requests are no longer queued.
+
+### Compared with Google Cloud
+
+This integration works only with Azure. For comparison, Home Assistant's built-in [Google Cloud](https://www.home-assistant.io/integrations/google_cloud/) integration offers speech to text and text to speech through Google Cloud. Google has no separate free tier: each billing account gets a monthly free amount, and anything above it is billed.
+
+| | Free per month | Price above the free amount |
+|---|---|---|
+| Speech to text, V1 standard models | 60 minutes | $0.016 per minute ($0.96 per hour) with data logging, $0.024 per minute ($1.44 per hour) without |
+| Speech to text, V2 standard | none | $0.016 per minute ($0.96 per hour) |
+| Text to speech, Standard and WaveNet voices | 4 million characters | $4 per 1M characters |
+| Text to speech, Neural2 and Polyglot voices | 1 million characters | $16 per 1M characters |
+| Text to speech, Chirp 3: HD voices | 1 million characters | $30 per 1M characters |
+| Text to speech, Studio voices | 1 million characters | $160 per 1M characters |
+
+Both providers bill speech to text by the second and count SSML markup as billable text to speech characters.
+
+The differences that matter for a voice assistant:
+
+- **Free speech to text.** Azure F0 includes 5 hours a month and Google 1 hour (V1 only). With Google, billing starts after about 700–1,200 commands a month. Above the free amount the price is about the same, roughly $1 per hour.
+- **Free text to speech.** Google includes more: 1–4 million characters, depending on the voice type, against Azure F0's 0.5 million.
+- **Croatian.** For `hr-HR`, Google offers only Chirp 3: HD voices (30 of them), its most expensive voice type after Studio. Azure has Croatian Neural voices (`hr-HR-GabrijelaNeural`, `hr-HR-SreckoNeural`) and a Dragon voice, all at the Neural price. For speech to text, Google supports `hr-HR` only with the Chirp models (`chirp`, `chirp_2`, `chirp_3`) of the V2 API, and only in some regions. The 60 free V1 minutes therefore don't apply to Croatian, and every minute is billed.
+- **Limits.** Google has no one-request-at-a-time limit like Azure F0: speech to text allows 900 requests per minute, and text to speech 200–1,000 requests per minute depending on the voice type. A synchronous recognition request can be about one minute long, similar to Azure's 60-second limit for short audio.
+
+The Google figures come from the [Speech-to-Text pricing](https://cloud.google.com/speech-to-text/pricing), [Text-to-Speech pricing](https://cloud.google.com/text-to-speech/pricing), quota pages, [voice list](https://cloud.google.com/text-to-speech/docs/list-voices-and-types) and [Speech-to-Text languages](https://cloud.google.com/speech-to-text/docs/speech-to-text-supported-languages), checked in December 2026. Prices are list prices in USD.
+
+### Estimating usage
+
+Rough figures for a household, as a guide:
+
+- **A voice command** is typically 3–5 seconds of audio. The 5 free hours (18,000 seconds) cover 3,600–6,000 commands a month, roughly 120–200 a day. On S0, 1,000 commands of 4 seconds cost about $1.10.
+- **A spoken reply** is the text plus the SSML markup that is billed with it. A 100-character reply with a `<prosody>` element is about 150–160 billable characters, so 0.5 million characters cover about 3,000 replies a month, roughly 100 a day. On S0, 1,000 such replies cost about $2.30. With an HD voice they cost about $2.20, because HD voices get no `<prosody>` element and so each reply is only about 100 characters, but at the higher HD price.
+- **Announcements from automations** with `cache: true` are billed only the first time Home Assistant synthesizes each distinct message. After that they're played from the cache. Changing the text, voice, language or any option creates a new cache entry, which is billed once.
+
+So a typical home stays within F0. On S0 it would cost a few dollars a month.
+
+### Usage sensors
 
 - **Audio sent to Azure** rounds each attempt up to a whole second, so it may be slightly higher than what Azure bills. It doesn't count the key check in the setup form, or other apps that use the same Speech resource.
 - **Characters sent to Azure TTS** counts all SSML markup except the `<speak>` and `<voice>` tags, so a `<lang>`, style or `<prosody>` wrapper is counted (a `<prosody>` element adds about 30–60 characters per request). Chinese characters count twice. Only successful requests are counted, and answers played from Home Assistant's TTS cache are not.
@@ -140,6 +219,15 @@ To track monthly usage, create a **Utility Meter** helper (**Settings → Device
   | `network` / `timeout` | Azure couldn't be reached or didn't answer in time. |
   | `queue_full` / `queue_timeout` / `buffer_full` | F0 queue limits were hit (see [Speech to text](#speech-to-text)). |
   | `bad_audio` | The audio wasn't 16 kHz, 16-bit, mono PCM. |
+
+- For [rooms](#rooms-replies-on-another-speaker), `last_reply_error` shows why the last reply could not be played on the room's speaker:
+
+  | Code | Meaning |
+  | --- | --- |
+  | `speaker_failed` | The speaker refused or failed to play the reply (details in the log). The satellite was unmuted. |
+  | `stream_not_found` | The text-to-speech stream of the conversation was already gone. |
+
+  A satellite that answers itself although it has a room usually means its speaker was unavailable at that moment, or the conversation produced no spoken reply.
 
 - If the voice list in the assistant settings is empty, the list couldn't be loaded from Azure at startup (a warning is logged). You can still type a voice name in the integration options; the list is loaded again when the integration reloads.
 - The Azure key is only sent in request headers. It is never written to the log.

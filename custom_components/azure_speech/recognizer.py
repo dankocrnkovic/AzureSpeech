@@ -255,6 +255,8 @@ class Recognizer:
             self._tracker.set_phase(request_id, STATE_QUEUED)
 
         acquire = asyncio.ensure_future(self._limiter.acquire(on_queued))
+        # Set once the slot belongs to the send below, which releases it.
+        handed_over = False
         try:
             await asyncio.wait({acquire, pump}, return_when=asyncio.FIRST_COMPLETED)
             if not acquire.done():
@@ -265,6 +267,7 @@ class Recognizer:
                 await acquire
             else:
                 acquire.result()
+            handed_over = True
         except QueueFullError:
             return self._failure(ERROR_QUEUE_FULL, buffer, state)
         except QueueTimeoutError:
@@ -274,9 +277,17 @@ class Recognizer:
                 acquire.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await acquire
-                if acquire.cancelled() is False and acquire.exception() is None:
-                    self._limiter.release()
+            # A slot that was granted but not handed over (the pipeline
+            # cancelled the request, or the pump failed meanwhile) is given
+            # back here, or it would stay taken for good.
+            if (
+                not handed_over
+                and not acquire.cancelled()
+                and acquire.exception() is None
+            ):
+                self._limiter.release()
 
+        # No await between handing over and this try: nothing can cancel here.
         try:
             return await self._send(request_id, buffer, state, pump, language, queued_at)
         finally:

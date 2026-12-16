@@ -285,6 +285,26 @@ async def test_cancel_releases_slot(fake, session) -> None:
     assert outcome.result == "success"
 
 
+@pytest.mark.parametrize("ticks", range(6))
+async def test_cancel_right_at_start_releases_slot(fake, session, ticks) -> None:
+    """A pipeline cancelled while the request is just getting its slot.
+
+    Seen with a wall panel that dropped its connection 14 ms after it started
+    listening: the slot stayed taken and every later request timed out.
+    """
+    recognizer, tracker, limiter = build(session, fake, tier_limit=1, max_wait=0.5)
+    task = asyncio.create_task(recognizer.recognize(speech(50, 0.02), "hr-HR"))
+    for _ in range(ticks):
+        await asyncio.sleep(0)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert limiter.active == 0
+    assert tracker.state == "idle"
+    outcome = await asyncio.wait_for(recognizer.recognize(speech(2), "hr-HR"), 3)
+    assert outcome.result == "success"
+
+
 async def test_stream_failure(fake, session) -> None:
     async def broken():
         yield CHUNK

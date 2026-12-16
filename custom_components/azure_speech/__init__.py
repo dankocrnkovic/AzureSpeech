@@ -32,6 +32,7 @@ from .const import (
 )
 from .limiter import RequestLimiter
 from .recognizer import Recognizer
+from .reply_relay import ReplyRelay
 from .state import StateTracker
 from .tts_api import AzureTtsClient
 from .tts_service import Synthesizer
@@ -131,6 +132,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: AzureSttConfigEntry) -> 
         voices=voices,
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Replies of satellites with a room are played on the room's speaker.
+    entry.async_on_unload(ReplyRelay(hass, entry, tracker).async_start())
     return True
 
 

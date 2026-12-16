@@ -20,6 +20,12 @@ CONF_TTS_RATE: Final = "tts_rate"
 CONF_TTS_PITCH: Final = "tts_pitch"
 CONF_TTS_VOLUME: Final = "tts_volume"
 
+# A room (config subentry): the satellite that listens, the speaker that answers.
+SUBENTRY_ROOM: Final = "room"
+CONF_SATELLITE: Final = "satellite"
+CONF_SPEAKER: Final = "speaker"
+CONF_MUTE_PANEL: Final = "mute_panel"
+
 TIER_FREE: Final = "f0"
 TIER_STANDARD: Final = "s0"
 TIERS: Final = [TIER_FREE, TIER_STANDARD]

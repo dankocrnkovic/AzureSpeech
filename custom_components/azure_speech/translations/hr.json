@@ -79,6 +79,47 @@
       "invalid_style": "Ovaj glas nema taj stil. Odaberi jedan s popisa za odabrani glas."
     }
   },
+  "config_subentries": {
+    "room": {
+      "initiate_flow": {
+        "user": "Dodaj sobu",
+        "reconfigure": "Promijeni sobu"
+      },
+      "entry_type": "Soba",
+      "step": {
+        "user": {
+          "title": "Dodaj sobu",
+          "description": "Odgovori ovog satelita puštaju se na zvučniku. Sateliti bez sobe odgovaraju sami, kao i do sada.",
+          "data": {
+            "satellite": "Satelit (panel)",
+            "speaker": "Zvučnik za odgovore",
+            "mute_panel": "Utišaj panel dok odgovara"
+          },
+          "data_description": {
+            "satellite": "Glasovni satelit koji sluša, npr. zidni panel.",
+            "speaker": "Pušta odgovore satelita, npr. Google Nest Mini u istoj sobi. Mora moći doći do internog URL-a Home Assistanta.",
+            "mute_panel": "Utišava media player panela tijekom razgovora, pa se odgovor čuje samo sa zvučnika. Panel ga i dalje pušta bez zvuka i ponovno sluša kad završi."
+          }
+        },
+        "reconfigure": {
+          "title": "Promijeni sobu",
+          "data": {
+            "satellite": "Satelit (panel)",
+            "speaker": "Zvučnik za odgovore",
+            "mute_panel": "Utišaj panel dok odgovara"
+          },
+          "data_description": {
+            "satellite": "Glasovni satelit koji sluša, npr. zidni panel.",
+            "speaker": "Pušta odgovore satelita, npr. Google Nest Mini u istoj sobi. Mora moći doći do internog URL-a Home Assistanta.",
+            "mute_panel": "Utišava media player panela tijekom razgovora, pa se odgovor čuje samo sa zvučnika. Panel ga i dalje pušta bez zvuka i ponovno sluša kad završi."
+          }
+        }
+      },
+      "error": {
+        "satellite_taken": "Ovaj satelit već ima sobu."
+      }
+    }
+  },
   "selector": {
     "tier": {
       "options": {
@@ -139,6 +180,15 @@
           },
           "last_truncated": {
             "name": "Zadnja snimka odrezana na 60 s"
+          },
+          "replies_played": {
+            "name": "Odgovori pušteni na zvučnicima soba"
+          },
+          "last_reply_speaker": {
+            "name": "Zvučnik zadnjeg odgovora"
+          },
+          "last_reply_error": {
+            "name": "Greška zadnjeg odgovora"
           }
         }
       },

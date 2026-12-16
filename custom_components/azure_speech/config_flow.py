@@ -10,11 +10,17 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    ConfigSubentry,
+    ConfigSubentryFlow,
     OptionsFlowWithReload,
+    SubentryFlowResult,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -41,7 +47,10 @@ from .tts_api import AzureTtsClient, voice_styles, voices_for_language
 from .const import (
     CONF_API_KEY,
     CONF_LANGUAGE,
+    CONF_MUTE_PANEL,
     CONF_REGION,
+    CONF_SATELLITE,
+    CONF_SPEAKER,
     CONF_TIER,
     CONF_TTS_PITCH,
     CONF_TTS_RATE,
@@ -56,6 +65,7 @@ from .const import (
     DEFAULT_TITLE,
     DEFAULT_TTS_VOICE,
     DOMAIN,
+    SUBENTRY_ROOM,
     SUPPORTED_LANGUAGES,
     TIERS,
 )
@@ -193,6 +203,93 @@ class AzureSttConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: ConfigEntry) -> "AzureSttOptionsFlow":
         """Return the options flow."""
         return AzureSttOptionsFlow()
+
+    @classmethod
+    @callback
+    @override
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Rooms: a satellite whose replies another speaker plays."""
+        return {SUBENTRY_ROOM: RoomSubentryFlow}
+
+
+class RoomSubentryFlow(ConfigSubentryFlow):
+    """Add or change a room: the satellite that listens, the speaker that answers."""
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Add a room."""
+        return await self._async_room_form("user", user_input, None)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Change a room."""
+        return await self._async_room_form(
+            "reconfigure", user_input, self._get_reconfigure_subentry()
+        )
+
+    def _name(self, entity_id: str) -> str:
+        state = self.hass.states.get(entity_id)
+        return state.name if state is not None else entity_id
+
+    async def _async_room_form(
+        self,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+        subentry: ConfigSubentry | None,
+    ) -> SubentryFlowResult:
+        entry = self._get_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            satellite = str(user_input[CONF_SATELLITE])
+            speaker = str(user_input[CONF_SPEAKER])
+            taken = {
+                other.data.get(CONF_SATELLITE)
+                for other in entry.subentries.values()
+                if other.subentry_type == SUBENTRY_ROOM
+                and (subentry is None or other.subentry_id != subentry.subentry_id)
+            }
+            if satellite in taken:
+                errors[CONF_SATELLITE] = "satellite_taken"
+            else:
+                data = {
+                    CONF_SATELLITE: satellite,
+                    CONF_SPEAKER: speaker,
+                    CONF_MUTE_PANEL: bool(user_input.get(CONF_MUTE_PANEL, True)),
+                }
+                title = f"{self._name(satellite)} → {self._name(speaker)}"
+                if subentry is None:
+                    return self.async_create_entry(
+                        title=title, data=data, unique_id=satellite
+                    )
+                return self.async_update_and_abort(
+                    entry, subentry, title=title, data=data, unique_id=satellite
+                )
+
+        suggested: dict[str, Any] = {CONF_MUTE_PANEL: True}
+        if subentry is not None:
+            suggested.update(subentry.data)
+        if user_input is not None:
+            suggested.update(user_input)
+        schema = probatio.Schema(
+            {
+                probatio.Required(CONF_SATELLITE): EntitySelector(
+                    EntitySelectorConfig(filter={"domain": "assist_satellite"})
+                ),
+                probatio.Required(CONF_SPEAKER): EntitySelector(
+                    EntitySelectorConfig(filter={"domain": "media_player"})
+                ),
+                probatio.Optional(CONF_MUTE_PANEL): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            errors=errors,
+        )
 
 
 TTS_KEYS = (

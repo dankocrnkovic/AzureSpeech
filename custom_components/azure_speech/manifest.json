@@ -1,11 +1,16 @@
 {
   "domain": "azure_speech",
   "name": "Azure Speech",
+  "after_dependencies": [
+    "assist_pipeline",
+    "media_player",
+    "tts"
+  ],
   "codeowners": [],
   "config_flow": true,
   "documentation": "https://learn.microsoft.com/azure/ai-services/speech-service/",
   "integration_type": "service",
   "iot_class": "cloud_push",
   "requirements": [],
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

@@ -48,6 +48,10 @@ class StateTracker:
     # Characters sent to Azure text to speech, counted as Azure bills them.
     tts_characters: int = 0
     tts_requests: int = 0
+    # Satellite replies played on a room speaker.
+    replies_played: int = 0
+    last_reply_speaker: str | None = None
+    last_reply_error: str | None = None
     _usage_listeners: list[Callable[[], None]] = field(default_factory=list)
 
     @property
@@ -135,6 +139,14 @@ class StateTracker:
         for listener in list(self._usage_listeners):
             listener()
 
+    def record_reply(self, speaker: str, error: str | None = None) -> None:
+        """Remember a reply sent to a room speaker, or why it failed."""
+        self.last_reply_speaker = speaker
+        self.last_reply_error = error
+        if error is None:
+            self.replies_played += 1
+        self._notify()
+
     def restore_tts_characters(self, characters: int) -> None:
         """Continue counting from a value saved before a restart."""
         self.tts_characters = max(self.tts_characters, characters)
@@ -158,4 +170,7 @@ class StateTracker:
             "last_audio_seconds": self.last.audio_seconds,
             "last_confidence": self.last.confidence,
             "last_truncated": self.last.truncated,
+            "replies_played": self.replies_played,
+            "last_reply_speaker": self.last_reply_speaker,
+            "last_reply_error": self.last_reply_error,
         }
