@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Home Assistant custom integration, domain `azure_speech`, in `custom_components/azure_speech/`. It provides an STT entity (Azure REST API for short audio, streamed with chunked transfer), a TTS entity (Azure TTS REST, streamed mp3), and sensors for state and billable usage. It is deployed by copying the folder to `/config/custom_components/azure_speech/` on the HA host (`\\192.168.3.10\config\...`), then restarting HA. The README (English) is the user guide: features, limits, installation, configuration options, usage/billing accounting and error codes. Keep it in step when behavior or options change.
+
+## Commands
+
+The venv is Python 3.14 (the code uses 3.14-only syntax such as `except TypeError, ValueError:`). Home Assistant is **not** installed in it.
+
+```powershell
+.venv/Scripts/python -m pytest                                  # all tests (no HA, no Azure)
+.venv/Scripts/python -m pytest tests/test_recognizer.py -k name # one test
+.venv/Scripts/ruff check .                                       # no project ruff config; defaults
+.venv/Scripts/python tools/make_icon.py                          # regenerate brand/icon.png and icon@2x.png
+```
+
+`pytest.ini` sets `asyncio_mode = auto`, so async tests need no marker.
+
+## Architecture
+
+**HA / non-HA split.** Only `__init__.py`, `config_flow.py`, `entity.py`, `sensor.py`, `stt.py` and `tts.py` import Home Assistant. Everything else (`api.py`, `tts_api.py`, `recognizer.py`, `tts_service.py`, `limiter.py`, `audio_buffer.py`, `state.py`, `ssml.py`, `wav.py`, `const.py`) must stay HA-free so it can be tested. `tests/conftest.py` makes this work by registering a stub package named `azure_speech` pointing at the component folder, so the package `__init__.py` (which imports HA) is never executed; tests import `azure_speech.<module>`. The HA platform files are thin adapters and have no tests.
+
+**Runtime wiring.** `async_setup_entry` in `__init__.py` builds one `AzureSttRuntimeData` per entry (`entry.runtime_data`): the STT client, a `RequestLimiter`, a shared `StateTracker`, a `Recognizer`, a `Synthesizer` around the TTS client, default `TtsSettings`, and the Azure voice list. Settings are read with `entry_setting()`: `entry.options` override `entry.data`. The options flow is `OptionsFlowWithReload`, so changing options reloads the entry.
+
+**STT request flow (`recognizer.py`).** A pump task reads the HA audio stream into an `AudioBuffer` from the start, while the main task waits for a limiter slot and then POSTs a WAV header followed by the buffered PCM. On the F0 tier the limiter allows one request at a time; others are queued (bounded wait, queue length and buffer size, all in `const.py`). Audio past 60 s is truncated. Transient errors (429 without quota, network, 5xx, Azure status `Error`) are retried once. `Recognizer.recognize` returns an `Outcome` with a short error code; the entity turns `auth` into a reauth flow, and NoMatch/silence into an empty successful result.
+
+**Errors.** `api.py` defines `AzureSttError` subclasses, each with a `code` and `retryable` flag; `classify_http_error` maps HTTP responses to them (403/429 mentioning quota → `QuotaError`, other 401/403 → `AuthError`). `tts_api.py` reuses these. Error codes are what end up in sensor attributes and logs.
+
+**TTS (`ssml.py`, `tts_service.py`).** `build_ssml` wraps text in `<lang xml:lang=...>` when the voice's locale differs from the requested language, omits prosody/style for Dragon HD voices (optionally adds `temperature`), and returns the billable character count by Azure's rules (all markup except `<speak>`/`<voice>`, CJK characters counted twice). `Synthesizer.stream` retries once before the first audio byte and counts characters only after Azure accepts the request.
+
+**State and usage.** `StateTracker` holds per-request phases (idle / listening / queued / processing, aggregated by priority) plus cumulative counters: billed STT seconds (each attempt rounded up to a whole second), exact seconds sent, and TTS characters. The usage sensors are `RestoreSensor`s that push restored values back into the tracker with `restore_*` (taking the max) so totals survive restarts.
+
+**Secrets.** The Azure key goes only into request headers. It must never appear in logs, URLs or exception messages; tests assert this using a sentinel key.
+
+## Tests
+
+`tests/fake_azure.py` is a local aiohttp server that mimics the short-audio endpoint and records headers, query, body and chunk timing; `test_tts.py` has a similar `FakeTts`. Tests run against these instead of Azure.
+
+## Other
+
+- `backup/` holds copies of HA's assist pipeline config from before the switch to Azure, for rollback (see the README). Don't edit them.
+- User-visible strings live in `strings.json` with `translations/en.json` and `translations/hr.json`; keep all three in sync.
