@@ -9,7 +9,7 @@ import pytest
 
 from azure_speech.api import AuthError, BadRequestError, QuotaError
 from azure_speech.state import StateTracker
-from azure_speech.tts_api import AzureTtsClient, voices_for_language
+from azure_speech.tts_api import AzureTtsClient, voice_styles, voices_for_language
 from azure_speech.tts_service import Synthesizer, VoiceSettings
 
 SECRET = "tts-SECRET-key-0123456789"
@@ -27,7 +27,8 @@ class FakeTts:
             {"ShortName": "it-IT-IsabellaMultilingualNeural", "LocalName": "Isabella", "Locale": "it-IT",
              "SecondaryLocaleList": ["hr-HR", "en-US"]},
             {"ShortName": "de-DE-Seraphina:DragonHDLatestNeural", "DisplayName": "Seraphina", "Locale": "de-DE"},
-            {"ShortName": "en-US-AriaNeural", "LocalName": "Aria", "Locale": "en-US"},
+            {"ShortName": "en-US-AriaNeural", "LocalName": "Aria", "Locale": "en-US",
+             "StyleList": ["cheerful", "sad"]},
         ]
         self.server: TestServer | None = None
 
@@ -158,3 +159,32 @@ def test_tts_usage_restore() -> None:
     tracker.add_tts_characters(40)
     assert tracker.tts_characters == 1040
     assert seen == [1040]
+
+
+def test_voice_styles() -> None:
+    voices = FakeTts().voices
+    assert voice_styles(voices, "en-US-AriaNeural") == ["cheerful", "sad"]
+    assert voice_styles(voices, "hr-HR-GabrijelaNeural") == []
+    assert voice_styles(voices, "xx-XX-UnknownNeural") is None
+    assert voice_styles([], "en-US-AriaNeural") is None
+
+
+async def test_stream_sends_prosody(fake, session) -> None:
+    synth = Synthesizer(fake.client(session), StateTracker())
+    settings = VoiceSettings(
+        voice="hr-HR-GabrijelaNeural", language="hr-HR", rate=15, pitch="+2st"
+    )
+    audio = await synth.stream("Bok.", settings)
+    assert b"".join([c async for c in audio]) == AUDIO
+    _, body = fake.requests[0]
+    assert b'<prosody rate="+15%" pitch="+2st">Bok.</prosody>' in body
+
+
+async def test_invalid_prosody_sends_nothing(fake, session) -> None:
+    tracker = StateTracker()
+    synth = Synthesizer(fake.client(session), tracker)
+    settings = VoiceSettings(voice="hr-HR-GabrijelaNeural", language="hr-HR", rate="loud")
+    with pytest.raises(ValueError):
+        await synth.stream("Bok.", settings)
+    assert fake.requests == []
+    assert tracker.tts_characters == 0

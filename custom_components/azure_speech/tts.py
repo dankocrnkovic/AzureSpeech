@@ -19,10 +19,13 @@ from . import AzureSttConfigEntry
 from .api import AuthError, AzureSttError
 from .const import (
     SUPPORTED_LANGUAGES,
+    TTS_OPTION_PITCH,
+    TTS_OPTION_RATE,
     TTS_OPTION_STYLE,
     TTS_OPTION_STYLE_DEGREE,
     TTS_OPTION_TEMPERATURE,
     TTS_OPTION_VOICE,
+    TTS_OPTION_VOLUME,
 )
 from .entity import device_info
 from .recognizer import resolve_language
@@ -58,6 +61,9 @@ class AzureTextToSpeechEntity(TextToSpeechEntity):
         TTS_OPTION_STYLE,
         TTS_OPTION_STYLE_DEGREE,
         TTS_OPTION_TEMPERATURE,
+        TTS_OPTION_RATE,
+        TTS_OPTION_PITCH,
+        TTS_OPTION_VOLUME,
     ]
 
     def __init__(self, entry: AzureSttConfigEntry) -> None:
@@ -84,6 +90,13 @@ class AzureTextToSpeechEntity(TextToSpeechEntity):
             defaults[TTS_OPTION_STYLE_DEGREE] = runtime.tts.style_degree
         if runtime.tts.temperature is not None:
             defaults[TTS_OPTION_TEMPERATURE] = runtime.tts.temperature
+        for key, value in (
+            (TTS_OPTION_RATE, runtime.tts.rate),
+            (TTS_OPTION_PITCH, runtime.tts.pitch),
+            (TTS_OPTION_VOLUME, runtime.tts.volume),
+        ):
+            if value:
+                defaults[key] = value
         self._attr_default_options = defaults
 
     @callback
@@ -112,6 +125,11 @@ class AzureTextToSpeechEntity(TextToSpeechEntity):
             temperature=_float_or_none(
                 options.get(TTS_OPTION_TEMPERATURE, runtime.tts.temperature)
             ),
+            # A number (percent) or a value such as "+2st" or "slow";
+            # build_ssml checks it.
+            rate=options.get(TTS_OPTION_RATE, runtime.tts.rate),
+            pitch=options.get(TTS_OPTION_PITCH, runtime.tts.pitch),
+            volume=options.get(TTS_OPTION_VOLUME, runtime.tts.volume),
         )
 
     async def _open(
@@ -123,6 +141,8 @@ class AzureTextToSpeechEntity(TextToSpeechEntity):
             return await self._entry.runtime_data.synthesizer.stream(
                 message, self._settings(language, options)
             )
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
         except AuthError as err:
             self._entry.async_start_reauth(self.hass)
             raise HomeAssistantError(f"Azure rejected the key: {err}") from err

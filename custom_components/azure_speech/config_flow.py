@@ -36,17 +36,20 @@ from .api import (
     is_valid_region,
     normalize_region,
 )
-from .ssml import build_ssml
-from .tts_api import AzureTtsClient, voices_for_language
+from .ssml import build_ssml, supports_styles
+from .tts_api import AzureTtsClient, voice_styles, voices_for_language
 from .const import (
     CONF_API_KEY,
     CONF_LANGUAGE,
     CONF_REGION,
     CONF_TIER,
+    CONF_TTS_PITCH,
+    CONF_TTS_RATE,
     CONF_TTS_STYLE,
     CONF_TTS_STYLE_DEGREE,
     CONF_TTS_TEMPERATURE,
     CONF_TTS_VOICE,
+    CONF_TTS_VOLUME,
     DEFAULT_LANGUAGE,
     DEFAULT_REGION,
     DEFAULT_TIER,
@@ -192,11 +195,60 @@ class AzureSttConfigFlow(ConfigFlow, domain=DOMAIN):
         return AzureSttOptionsFlow()
 
 
-TTS_KEYS = (CONF_TTS_VOICE, CONF_TTS_STYLE, CONF_TTS_STYLE_DEGREE, CONF_TTS_TEMPERATURE)
+TTS_KEYS = (
+    CONF_TTS_VOICE,
+    CONF_TTS_STYLE,
+    CONF_TTS_STYLE_DEGREE,
+    CONF_TTS_TEMPERATURE,
+    CONF_TTS_RATE,
+    CONF_TTS_PITCH,
+    CONF_TTS_VOLUME,
+)
+OPTIONAL_TTS_KEYS = TTS_KEYS[1:]
+NUMBER_TTS_KEYS = (
+    CONF_TTS_STYLE_DEGREE,
+    CONF_TTS_TEMPERATURE,
+    CONF_TTS_RATE,
+    CONF_TTS_PITCH,
+    CONF_TTS_VOLUME,
+)
+# Relative change in percent: (min, max).
+PROSODY_RANGES = {
+    CONF_TTS_RATE: (-50, 100),
+    CONF_TTS_PITCH: (-50, 50),
+    CONF_TTS_VOLUME: (-50, 50),
+}
 TTS_CHECK_TEXT = "U redu."
 
 
-def _tts_schema(voice_options: list[dict[str, str]]) -> dict[Any, Any]:
+def _percent_selector(key: str) -> NumberSelector:
+    low, high = PROSODY_RANGES[key]
+    return NumberSelector(
+        NumberSelectorConfig(
+            min=low,
+            max=high,
+            step=1,
+            mode=NumberSelectorMode.BOX,
+            unit_of_measurement="%",
+        )
+    )
+
+
+def _tts_schema(
+    voice_options: list[dict[str, str]], style_options: list[str]
+) -> dict[Any, Any]:
+    style_selector: Any
+    if style_options:
+        # Styles of the saved voice; typing another one is still allowed.
+        style_selector = SelectSelector(
+            SelectSelectorConfig(
+                options=style_options,
+                mode=SelectSelectorMode.DROPDOWN,
+                custom_value=True,
+            )
+        )
+    else:
+        style_selector = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
     voice_selector: Any
     if voice_options:
         voice_selector = SelectSelector(
@@ -210,9 +262,7 @@ def _tts_schema(voice_options: list[dict[str, str]]) -> dict[Any, Any]:
         voice_selector = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
     return {
         probatio.Required(CONF_TTS_VOICE, default=DEFAULT_TTS_VOICE): voice_selector,
-        probatio.Optional(CONF_TTS_STYLE): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.TEXT)
-        ),
+        probatio.Optional(CONF_TTS_STYLE): style_selector,
         probatio.Optional(CONF_TTS_STYLE_DEGREE): NumberSelector(
             NumberSelectorConfig(
                 min=0.01, max=2, step=0.01, mode=NumberSelectorMode.BOX
@@ -221,6 +271,9 @@ def _tts_schema(voice_options: list[dict[str, str]]) -> dict[Any, Any]:
         probatio.Optional(CONF_TTS_TEMPERATURE): NumberSelector(
             NumberSelectorConfig(min=0, max=1, step=0.05, mode=NumberSelectorMode.BOX)
         ),
+        probatio.Optional(CONF_TTS_RATE): _percent_selector(CONF_TTS_RATE),
+        probatio.Optional(CONF_TTS_PITCH): _percent_selector(CONF_TTS_PITCH),
+        probatio.Optional(CONF_TTS_VOLUME): _percent_selector(CONF_TTS_VOLUME),
     }
 
 
@@ -235,6 +288,9 @@ async def _validate_tts(
         style=settings.get(CONF_TTS_STYLE) or None,
         style_degree=settings.get(CONF_TTS_STYLE_DEGREE),
         temperature=settings.get(CONF_TTS_TEMPERATURE),
+        rate=settings.get(CONF_TTS_RATE),
+        pitch=settings.get(CONF_TTS_PITCH),
+        volume=settings.get(CONF_TTS_VOLUME),
     )
     client = AzureTtsClient(async_get_clientsession(hass), api_key, region)
     try:
@@ -264,6 +320,8 @@ class AzureSttOptionsFlow(OptionsFlowWithReload):
     ) -> ConfigFlowResult:
         """Show the settings."""
         entry = self.config_entry
+        runtime = getattr(entry, "runtime_data", None)
+        voices = runtime.voices if runtime is not None else []
 
         def current_value(key: str, default: Any = None) -> Any:
             return entry.options.get(key, entry.data.get(key, default))
@@ -274,7 +332,7 @@ class AzureSttOptionsFlow(OptionsFlowWithReload):
             CONF_TIER: current_value(CONF_TIER, DEFAULT_TIER),
             CONF_TTS_VOICE: current_value(CONF_TTS_VOICE, DEFAULT_TTS_VOICE),
         }
-        for key in (CONF_TTS_STYLE, CONF_TTS_STYLE_DEGREE, CONF_TTS_TEMPERATURE):
+        for key in OPTIONAL_TTS_KEYS:
             if (value := current_value(key)) not in (None, ""):
                 current[key] = value
 
@@ -288,12 +346,18 @@ class AzureSttOptionsFlow(OptionsFlowWithReload):
             }
             if style := str(user_input.get(CONF_TTS_STYLE) or "").strip():
                 new[CONF_TTS_STYLE] = style
-            for key in (CONF_TTS_STYLE_DEGREE, CONF_TTS_TEMPERATURE):
+            for key in NUMBER_TTS_KEYS:
                 if user_input.get(key) is not None:
                     new[key] = float(user_input[key])
 
+            # Free check against the voice list before a billed test sentence.
+            if style and supports_styles(new[CONF_TTS_VOICE]):
+                styles = voice_styles(voices, new[CONF_TTS_VOICE])
+                if styles is not None and style not in styles:
+                    errors = {CONF_TTS_STYLE: "invalid_style"}
+
             api_key = entry.data[CONF_API_KEY]
-            if (
+            if not errors and (
                 new[CONF_REGION] != current[CONF_REGION]
                 or new[CONF_LANGUAGE] != current[CONF_LANGUAGE]
             ):
@@ -314,12 +378,11 @@ class AzureSttOptionsFlow(OptionsFlowWithReload):
             current = new
 
         voice_options: list[dict[str, str]] = []
-        runtime = getattr(entry, "runtime_data", None)
-        if runtime is not None and runtime.voices:
+        if voices:
             voice_options = [
                 {"value": voice_id, "label": label}
                 for voice_id, label in voices_for_language(
-                    runtime.voices, str(current[CONF_LANGUAGE])
+                    voices, str(current[CONF_LANGUAGE])
                 )
             ]
             if current[CONF_TTS_VOICE] not in {o["value"] for o in voice_options}:
@@ -328,8 +391,12 @@ class AzureSttOptionsFlow(OptionsFlowWithReload):
                     {"value": current[CONF_TTS_VOICE], "label": current[CONF_TTS_VOICE]},
                 )
 
+        style_options = list(voice_styles(voices, str(current[CONF_TTS_VOICE])) or [])
+        if (style := current.get(CONF_TTS_STYLE)) and style not in style_options:
+            style_options.insert(0, style)
+
         schema = probatio.Schema(
-            {**_settings_schema(current), **_tts_schema(voice_options)}
+            {**_settings_schema(current), **_tts_schema(voice_options, style_options)}
         )
         return self.async_show_form(
             step_id="init",

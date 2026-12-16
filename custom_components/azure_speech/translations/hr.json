@@ -42,7 +42,7 @@
     "step": {
       "init": {
         "title": "Postavke Azure Speecha",
-        "description": "Promjena regije ili jezika ponovno provjerava ključ. Promjena glasa izgovara kratku probnu rečenicu (nekoliko naplaćenih znakova).",
+        "description": "Promjena regije ili jezika ponovno provjerava ključ. Promjena glasa ili načina govora izgovara kratku probnu rečenicu (nekoliko naplaćenih znakova).",
         "data": {
           "region": "Regija",
           "language": "Zadani jezik",
@@ -50,15 +50,21 @@
           "tts_voice": "Glas",
           "tts_style": "Stil govora",
           "tts_style_degree": "Jačina stila",
-          "tts_temperature": "Temperatura (HD glasovi)"
+          "tts_temperature": "Temperatura (HD glasovi)",
+          "tts_rate": "Brzina govora",
+          "tts_pitch": "Visina glasa",
+          "tts_volume": "Glasnoća"
         },
         "data_description": {
           "tier": "F0 dopušta samo jedan zahtjev odjednom; ostali čekaju u redu.",
           "language": "Jezik za prepoznavanje govora i jezik kojim govori svaki glas.",
           "tts_voice": "Puni Azure naziv glasa, npr. hr-HR-GabrijelaNeural, it-IT-IsabellaMultilingualNeural ili de-DE-Seraphina:DragonHDLatestNeural. Glas drugog jezika govori jezik iznad.",
-          "tts_style": "Neobavezno, npr. cheerful ili calm. Dragon HD glasovi ga ignoriraju; mora biti stil koji glas podržava.",
+          "tts_style": "Neobavezno. Popis sadrži stilove spremljenog glasa; nakon promjene glasa spremi pa ponovno otvori postavke da vidiš njegove stilove. Dragon HD glasovi ga ignoriraju.",
           "tts_style_degree": "Neobavezno, 0,01 do 2 (zadano 1).",
-          "tts_temperature": "Neobavezno, 0 do 1, samo Dragon HD glasovi: niže je ujednačenije, više raznolikije."
+          "tts_temperature": "Neobavezno, 0 do 1, samo Dragon HD glasovi: niže je ujednačenije, više raznolikije.",
+          "tts_rate": "Neobavezno, promjena u postocima: -50 (upola sporije) do 100 (dvostruko brže). Prazno ili 0 = normalno. Dragon HD glasovi je ignoriraju.",
+          "tts_pitch": "Neobavezno, promjena u postocima: -50 do 50. Prazno ili 0 = normalno. Dragon HD glasovi je ignoriraju.",
+          "tts_volume": "Neobavezno, promjena u postocima: -50 do 50. Prazno ili 0 = normalno. Dragon HD glasovi je ignoriraju."
         }
       }
     },
@@ -69,7 +75,8 @@
       "invalid_region": "Neispravna regija. Upiši kratki naziv, npr. westeurope.",
       "invalid_language": "Azure ne prihvaća ovaj jezik.",
       "unknown": "Neočekivana greška, pogledaj zapisnik.",
-      "invalid_voice": "Azure nije prihvatio ovaj glas (ili stil) za ovaj resurs."
+      "invalid_voice": "Azure nije prihvatio ovaj glas (ili stil) za ovaj resurs.",
+      "invalid_style": "Ovaj glas nema taj stil. Odaberi jedan s popisa za odabrani glas."
     }
   },
   "selector": {

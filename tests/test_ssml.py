@@ -2,10 +2,13 @@
 
 import xml.etree.ElementTree as ET
 
+import pytest
+
 from azure_speech.ssml import (
     billable_characters,
     build_ssml,
     is_dragon_hd,
+    prosody_value,
     supports_temperature,
     voice_locale,
 )
@@ -87,3 +90,66 @@ def test_voice_locale() -> None:
     assert voice_locale("it-IT-IsabellaMultilingualNeural") == "it-IT"
     assert voice_locale("de-DE-Seraphina:DragonHDLatestNeural") == "de-DE"
     assert voice_locale("weird") == ""
+
+
+def test_prosody_numbers_are_relative_percent() -> None:
+    req = build_ssml("Bok.", "hr-HR-GabrijelaNeural", "hr-HR", rate=10, pitch=-5.5, volume=0)
+    prosody = parse(req.ssml).find("s:voice/s:prosody", NS)
+    assert prosody.get("rate") == "+10%"
+    assert prosody.get("pitch") == "-5.5%"
+    assert prosody.get("volume") is None  # 0 means no change
+    assert prosody.text == "Bok."
+    assert req.billable_characters == len('<prosody rate="+10%" pitch="-5.5%">Bok.</prosody>')
+
+
+def test_no_prosody_without_changes() -> None:
+    req = build_ssml("Bok.", "hr-HR-GabrijelaNeural", "hr-HR", rate=0, pitch=None, volume="")
+    assert "prosody" not in req.ssml
+
+
+def test_prosody_inside_style_and_lang() -> None:
+    req = build_ssml(
+        "Bok.", "it-IT-IsabellaMultilingualNeural", "hr-HR", style="cheerful", rate="slow"
+    )
+    prosody = parse(req.ssml).find("s:voice/s:lang/m:express-as/s:prosody", NS)
+    assert prosody.get("rate") == "slow"
+    assert prosody.text == "Bok."
+
+
+def test_dragon_hd_gets_no_prosody() -> None:
+    req = build_ssml("Bok.", "de-DE-Seraphina:DragonHDLatestNeural", "hr-HR", rate=20)
+    assert "prosody" not in req.ssml
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "expected"),
+    [
+        ("rate", "+10%", "+10%"),
+        ("rate", "-20", "-20%"),
+        ("rate", "FAST", "fast"),
+        ("pitch", "+2st", "+2st"),
+        ("pitch", "-20Hz", "-20Hz"),
+        ("volume", "x-loud", "x-loud"),
+        ("volume", 12, "+12%"),
+    ],
+)
+def test_prosody_value_accepted(kind: str, value: object, expected: str) -> None:
+    assert prosody_value(kind, value) == expected
+
+
+@pytest.mark.parametrize(
+    ("kind", "value"),
+    [
+        ("rate", "+2st"),  # semitones only for pitch
+        ("rate", "loud"),  # volume keyword
+        ("pitch", 'x" evil="1'),
+        ("volume", True),
+        ("rate", "nan"),
+        ("pitch", float("inf")),
+    ],
+)
+def test_prosody_value_rejected(kind: str, value: object) -> None:
+    with pytest.raises(ValueError):
+        prosody_value(kind, value)
+    with pytest.raises(ValueError):
+        build_ssml("Bok.", "hr-HR-GabrijelaNeural", "hr-HR", **{kind: value})

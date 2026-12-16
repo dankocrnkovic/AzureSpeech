@@ -23,10 +23,12 @@ A custom integration that connects Home Assistant's voice assistant to [Azure AI
 
 - **Any Azure voice, by full name**, for example `hr-HR-GabrijelaNeural`, `it-IT-IsabellaMultilingualNeural` or `de-DE-Seraphina:DragonHDLatestNeural`.
 - **Forced language.** When the voice belongs to another language, the text is wrapped in `<lang xml:lang="…">`, so a multilingual voice speaks the assistant's language. This is the same as the "Language skill" option in Azure's demo.
-- **Speaking styles.** You can set an optional style (such as `cheerful` or `calm`) and a style intensity. Dragon HD voices don't support styles or prosody, so these are left out for them; they accept an optional `temperature` instead.
+- **Speaking styles.** You can set an optional style (such as `cheerful` or `calm`) and a style intensity. The settings list the styles the chosen voice supports.
+- **Rate, pitch and volume.** Each can be changed in percent (sent to Azure as `<prosody>`).
+- **Dragon HD voices** don't support styles or prosody, so these are left out for them; they accept an optional `temperature` instead.
 - **Streamed audio.** The output is MP3 at 24 kHz, and it is passed to Home Assistant as it arrives from Azure.
 - **Voice picker.** The assistant settings list the voices that can speak the selected language: native voices first, then multilingual ones. The list is loaded from Azure when the integration starts.
-- **Per-call options.** `voice`, `style`, `style_degree` and `temperature` can be set for an individual call and override the integration's defaults.
+- **Per-call options.** `voice`, `style`, `style_degree`, `temperature`, `rate`, `pitch` and `volume` can be set for an individual call and override the integration's defaults. For `rate`, `pitch` and `volume`, a number is a change in percent (`10` means 10 % faster, higher or louder). Values Azure accepts can also be given as text: `+10%`, keywords such as `slow`, `x-fast`, `high` or `loud`, and for pitch also semitones (`+2st`) or hertz (`-20Hz`). An invalid value makes the call fail without sending anything to Azure.
 - **Retries.** A failed request is retried once if the error is temporary and happens before any audio has arrived.
 
 ### Sensors
@@ -77,11 +79,16 @@ Open **Settings → Devices & services → Azure Speech → Configure** to chang
 | --- | --- |
 | **Region**, **Default language**, **Resource tier** | Same as at setup. Changing the region or language checks the key again. |
 | **Voice** | Default text-to-speech voice (default `hr-HR-GabrijelaNeural`). Pick one from the list or type any full Azure voice name. A voice from another language speaks the default language. |
-| **Speaking style** | Optional, for example `cheerful`. It must be a style the voice supports. Dragon HD voices ignore it. |
+| **Speaking style** | Optional, for example `cheerful`. The dropdown lists the styles of the saved voice, and you can also type a style. After changing the voice, save and open the settings again to see the new voice's styles. A style the voice doesn't have is refused. Dragon HD voices ignore it. |
 | **Style intensity** | Optional, from 0.01 to 2 (default 1). |
 | **Temperature (HD voices)** | Optional, from 0 to 1, and used only by Dragon HD voices. Lower values sound steadier and higher values more varied. |
+| **Speaking rate** | Optional change in percent, from -50 (half speed) to 100 (double speed). Empty or 0 means normal. |
+| **Pitch** | Optional change in percent, from -50 to 50. Empty or 0 means normal. |
+| **Volume** | Optional change in percent, from -50 to 50. Empty or 0 means normal. |
 
-When you change the voice or its style, a short test sentence is synthesized, so an unusable voice or style is reported right away. This costs a few characters and isn't counted by the characters sensor. Saving the options reloads the integration.
+Rate, pitch and volume are ignored by Dragon HD voices.
+
+When you change the voice, its style, rate, pitch or volume, a short test sentence is synthesized, so an unusable voice or style is reported right away. This costs a few characters and isn't counted by the characters sensor. Saving the options reloads the integration.
 
 If Azure later rejects the key (for example, after you regenerate it in the portal), Home Assistant shows a **re-authentication** prompt where you can enter the new key.
 
@@ -104,6 +111,8 @@ data:
     voice: it-IT-IsabellaMultilingualNeural
     style: cheerful
     style_degree: 1.5
+    rate: 10
+    pitch: "-2st"
 ```
 
 Any option you leave out uses the default from the integration's options. Home Assistant caches TTS audio, so an identical message with the same options is played from the cache and isn't sent to Azure again.
@@ -113,7 +122,7 @@ Any option you leave out uses the default from the integration's options. Home A
 Azure bills speech to text by "hours of audio sent to the service, billed in second increments", and text to speech by characters. Check the [Azure Speech pricing page](https://azure.microsoft.com/pricing/details/cognitive-services/speech-services/) for current free amounts and prices; F0 includes a monthly allowance of audio hours and Neural TTS characters.
 
 - **Audio sent to Azure** rounds each attempt up to a whole second, so it may be slightly higher than what Azure bills. It doesn't count the key check in the setup form, or other apps that use the same Speech resource.
-- **Characters sent to Azure TTS** counts all SSML markup except the `<speak>` and `<voice>` tags, so a `<lang>` wrapper is counted. Chinese characters count twice. Only successful requests are counted, and answers played from Home Assistant's TTS cache are not.
+- **Characters sent to Azure TTS** counts all SSML markup except the `<speak>` and `<voice>` tags, so a `<lang>`, style or `<prosody>` wrapper is counted (a `<prosody>` element adds about 30–60 characters per request). Chinese characters count twice. Only successful requests are counted, and answers played from Home Assistant's TTS cache are not.
 
 To track monthly usage, create a **Utility Meter** helper (**Settings → Devices & services → Helpers → Create helper → Utility Meter**) with one of the usage sensors as its input and a **monthly** meter reset cycle.
 

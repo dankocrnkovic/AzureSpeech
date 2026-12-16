@@ -16,6 +16,9 @@ CONF_TTS_VOICE: Final = "tts_voice"
 CONF_TTS_STYLE: Final = "tts_style"
 CONF_TTS_STYLE_DEGREE: Final = "tts_style_degree"
 CONF_TTS_TEMPERATURE: Final = "tts_temperature"
+CONF_TTS_RATE: Final = "tts_rate"
+CONF_TTS_PITCH: Final = "tts_pitch"
+CONF_TTS_VOLUME: Final = "tts_volume"
 
 TIER_FREE: Final = "f0"
 TIER_STANDARD: Final = "s0"
@@ -32,6 +35,9 @@ TTS_OPTION_VOICE: Final = "voice"
 TTS_OPTION_STYLE: Final = "style"
 TTS_OPTION_STYLE_DEGREE: Final = "style_degree"
 TTS_OPTION_TEMPERATURE: Final = "temperature"
+TTS_OPTION_RATE: Final = "rate"
+TTS_OPTION_PITCH: Final = "pitch"
+TTS_OPTION_VOLUME: Final = "volume"
 
 # Audio the entity accepts (what the wall panels send).
 SAMPLE_RATE: Final = 16000

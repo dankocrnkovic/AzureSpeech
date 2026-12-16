@@ -30,6 +30,10 @@ class VoiceSettings:
     style: str | None = None
     style_degree: float | None = None
     temperature: float | None = None
+    # Relative change in percent, or a value Azure accepts ("+2st", "slow").
+    rate: float | str | None = None
+    pitch: float | str | None = None
+    volume: float | str | None = None
 
 
 class Synthesizer:
@@ -54,6 +58,7 @@ class Synthesizer:
 
         Errors before the first audio byte are retried once if transient.
         Characters are counted once Azure accepted the request.
+        Raises ValueError for a rate, pitch or volume Azure would not accept.
         """
         request = build_ssml(
             text,
@@ -62,6 +67,9 @@ class Synthesizer:
             style=settings.style,
             style_degree=settings.style_degree,
             temperature=settings.temperature,
+            rate=settings.rate,
+            pitch=settings.pitch,
+            volume=settings.volume,
         )
         attempt = 0
         while True:

@@ -156,6 +156,17 @@ class AzureTtsClient:
         return [voice for voice in data if isinstance(voice, dict)]
 
 
+def voice_styles(voices: list[dict[str, Any]], voice: str) -> list[str] | None:
+    """Return the speaking styles of a voice from the Azure voice list.
+
+    None if the voice is not in the list (typed by hand, or list missing).
+    """
+    for entry in voices:
+        if entry.get("ShortName") == voice:
+            return [str(style) for style in entry.get("StyleList") or []]
+    return None
+
+
 def voices_for_language(
     voices: list[dict[str, Any]], language: str
 ) -> list[tuple[str, str]]:

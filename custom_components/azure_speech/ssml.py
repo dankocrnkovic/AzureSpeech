@@ -8,6 +8,8 @@ and counts each Chinese character (also kanji, hanja) twice.
 """
 
 from dataclasses import dataclass
+import math
+import re
 from xml.sax.saxutils import escape, quoteattr
 
 SSML_NS = "http://www.w3.org/2001/10/synthesis"
@@ -42,6 +44,59 @@ def supports_styles(voice: str) -> bool:
     return not is_dragon_hd(voice)
 
 
+def supports_prosody(voice: str) -> bool:
+    """Return False for voices documented without <prosody>."""
+    return not is_dragon_hd(voice)
+
+
+PROSODY_RATE = "rate"
+PROSODY_PITCH = "pitch"
+PROSODY_VOLUME = "volume"
+
+_PROSODY_KEYWORDS = {
+    PROSODY_RATE: {"x-slow", "slow", "medium", "fast", "x-fast", "default"},
+    PROSODY_PITCH: {"x-low", "low", "medium", "high", "x-high", "default"},
+    PROSODY_VOLUME: {"silent", "x-soft", "soft", "medium", "loud", "x-loud", "default"},
+}
+_PERCENT = re.compile(r"^[+-]?\d+(\.\d+)?%$")
+_PITCH_UNITS = re.compile(r"^[+-]?\d+(\.\d+)?(st|Hz)$")
+
+
+def prosody_value(kind: str, value: float | str | None) -> str | None:
+    """Return a <prosody> attribute value, or None for "no change".
+
+    A number is a relative change in percent (10 means "+10%"; 0 means no
+    change). Strings Azure accepts pass through: "+10%", keywords such as
+    "slow" or "loud", and for pitch also semitones ("+2st") and hertz
+    ("-20Hz"). Anything else raises ValueError.
+    """
+    if value is None:
+        return None
+    # A bool is an int; as text ("True") it is rejected below.
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        number = float(value)
+    else:
+        text = str(value).strip()
+        if not text:
+            return None
+        try:
+            number = float(text)
+        except ValueError:
+            lowered = text.lower()
+            if lowered in _PROSODY_KEYWORDS[kind]:
+                return lowered
+            if _PERCENT.match(text) or (
+                kind == PROSODY_PITCH and _PITCH_UNITS.match(text)
+            ):
+                return text
+            raise ValueError(f"Invalid {kind}: {value!r}") from None
+    if not math.isfinite(number):
+        raise ValueError(f"Invalid {kind}: {value!r}")
+    if number == 0:
+        return None
+    return f"{number:+g}%"
+
+
 def supports_temperature(voice: str) -> bool:
     """Return True for HD voices that take a temperature parameter."""
     return ":DragonHD" in voice
@@ -70,6 +125,9 @@ def build_ssml(
     style: str | None = None,
     style_degree: float | None = None,
     temperature: float | None = None,
+    rate: float | str | None = None,
+    pitch: float | str | None = None,
+    volume: float | str | None = None,
 ) -> SsmlRequest:
     """Build the SSML for one request.
 
@@ -78,8 +136,26 @@ def build_ssml(
     "Language skill" choice of the Azure voice gallery does. A voice of the
     same locale gets no <lang> element: non-multilingual voices reject it and
     it would only add billable characters.
+
+    ``rate``, ``pitch`` and ``volume`` (see :func:`prosody_value`) become a
+    <prosody> element; Dragon HD voices get none. Raises ValueError for a
+    value Azure would not accept.
     """
     inner = escape(text.strip(), _XML_ESCAPES)
+
+    prosody = {
+        kind: prosody_value(kind, value)
+        for kind, value in (
+            (PROSODY_RATE, rate),
+            (PROSODY_PITCH, pitch),
+            (PROSODY_VOLUME, volume),
+        )
+    }
+    attributes = "".join(
+        f" {kind}={quoteattr(value)}" for kind, value in prosody.items() if value
+    )
+    if attributes and supports_prosody(voice):
+        inner = f"<prosody{attributes}>{inner}</prosody>"
 
     if style and supports_styles(voice):
         degree = ""

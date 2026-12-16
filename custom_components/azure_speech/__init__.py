@@ -15,10 +15,13 @@ from .const import (
     CONF_LANGUAGE,
     CONF_REGION,
     CONF_TIER,
+    CONF_TTS_PITCH,
+    CONF_TTS_RATE,
     CONF_TTS_STYLE,
     CONF_TTS_STYLE_DEGREE,
     CONF_TTS_TEMPERATURE,
     CONF_TTS_VOICE,
+    CONF_TTS_VOLUME,
     DEFAULT_LANGUAGE,
     DEFAULT_TIER,
     DEFAULT_TTS_VOICE,
@@ -46,6 +49,10 @@ class TtsSettings:
     style: str | None
     style_degree: float | None
     temperature: float | None
+    # Relative change in percent; None or 0 means no change.
+    rate: float | None = None
+    pitch: float | None = None
+    volume: float | None = None
 
 
 @dataclass
@@ -117,6 +124,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: AzureSttConfigEntry) -> 
             style=entry_setting(entry, CONF_TTS_STYLE) or None,
             style_degree=_optional_float(entry_setting(entry, CONF_TTS_STYLE_DEGREE)),
             temperature=_optional_float(entry_setting(entry, CONF_TTS_TEMPERATURE)),
+            rate=_optional_float(entry_setting(entry, CONF_TTS_RATE)),
+            pitch=_optional_float(entry_setting(entry, CONF_TTS_PITCH)),
+            volume=_optional_float(entry_setting(entry, CONF_TTS_VOLUME)),
         ),
         voices=voices,
     )

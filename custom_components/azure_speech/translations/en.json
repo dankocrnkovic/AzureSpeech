@@ -42,7 +42,7 @@
     "step": {
       "init": {
         "title": "Azure Speech settings",
-        "description": "Changing the region or language checks the key again. Changing the voice synthesizes a short test sentence (a few billed characters).",
+        "description": "Changing the region or language checks the key again. Changing the voice or how it speaks synthesizes a short test sentence (a few billed characters).",
         "data": {
           "region": "Region",
           "language": "Default language",
@@ -50,15 +50,21 @@
           "tts_voice": "Voice",
           "tts_style": "Speaking style",
           "tts_style_degree": "Style intensity",
-          "tts_temperature": "Temperature (HD voices)"
+          "tts_temperature": "Temperature (HD voices)",
+          "tts_rate": "Speaking rate",
+          "tts_pitch": "Pitch",
+          "tts_volume": "Volume"
         },
         "data_description": {
           "tier": "F0 allows only one request at a time; others wait in a queue.",
           "language": "Language for speech recognition and the language every voice speaks.",
           "tts_voice": "Full Azure voice name, e.g. hr-HR-GabrijelaNeural, it-IT-IsabellaMultilingualNeural or de-DE-Seraphina:DragonHDLatestNeural. A voice from another language speaks the language above.",
-          "tts_style": "Optional, e.g. cheerful or calm. Ignored by Dragon HD voices; must be a style the voice supports.",
+          "tts_style": "Optional. The list shows the styles of the saved voice; after changing the voice, save and open the settings again to see its styles. Ignored by Dragon HD voices.",
           "tts_style_degree": "Optional, 0.01 to 2 (default 1).",
-          "tts_temperature": "Optional, 0 to 1, only Dragon HD voices: lower is steadier, higher more varied."
+          "tts_temperature": "Optional, 0 to 1, only Dragon HD voices: lower is steadier, higher more varied.",
+          "tts_rate": "Optional, change in percent: -50 (half speed) to 100 (double speed). Empty or 0 = normal. Ignored by Dragon HD voices.",
+          "tts_pitch": "Optional, change in percent: -50 to 50. Empty or 0 = normal. Ignored by Dragon HD voices.",
+          "tts_volume": "Optional, change in percent: -50 to 50. Empty or 0 = normal. Ignored by Dragon HD voices."
         }
       }
     },
@@ -69,7 +75,8 @@
       "invalid_region": "Invalid region. Use the short name, e.g. westeurope.",
       "invalid_language": "Azure does not accept this language.",
       "unknown": "Unexpected error, see the log.",
-      "invalid_voice": "Azure did not accept this voice (or style) for this resource."
+      "invalid_voice": "Azure did not accept this voice (or style) for this resource.",
+      "invalid_style": "This voice does not have this style. Pick one from the list for the chosen voice."
     }
   },
   "selector": {
