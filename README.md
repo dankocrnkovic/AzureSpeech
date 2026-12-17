@@ -188,6 +188,29 @@ The differences that matter for a voice assistant:
 
 The Google figures come from the [Speech-to-Text pricing](https://cloud.google.com/speech-to-text/pricing), [Text-to-Speech pricing](https://cloud.google.com/text-to-speech/pricing), quota pages, [voice list](https://cloud.google.com/text-to-speech/docs/list-voices-and-types) and [Speech-to-Text languages](https://cloud.google.com/speech-to-text/docs/speech-to-text-supported-languages), checked in December 2026. Prices are list prices in USD.
 
+### Compared with OpenAI
+
+Home Assistant's [OpenAI](https://www.home-assistant.io/integrations/openai_conversation/) integration also offers speech to text and text to speech. OpenAI has no free amount for its audio APIs: every request is billed.
+
+| | Price |
+|---|---|
+| Speech to text, `gpt-transcribe` | about $0.0045 per minute ($0.27 per hour) |
+| Speech to text, `gpt-4o-mini-transcribe` | about $0.003 per minute ($0.18 per hour) |
+| Speech to text, `gpt-4o-transcribe` and Whisper | about $0.006 per minute ($0.36 per hour) |
+| Text to speech, `tts-1` | $15 per 1M characters |
+| Text to speech, `tts-1-hd` | $30 per 1M characters |
+| Text to speech, `gpt-4o-mini-tts` | $0.60 per 1M text tokens plus $12 per 1M audio tokens |
+| Text to speech, `gpt-realtime-2.1-mini` (Realtime API) | $20 per 1M audio output tokens, about $0.024 per minute of speech |
+
+The differences that matter for a voice assistant:
+
+- **Shutdown dates.** OpenAI has deprecated `tts-1`, `tts-1-hd` and `gpt-4o-mini-tts`; they shut down on 6 January 2027. Its suggested replacement, `gpt-realtime-2.1-mini`, works only through the Realtime API, not the speech endpoint. `whisper-1`, `gpt-4o-transcribe` and `gpt-4o-mini-transcribe` shut down on 26 February 2027, leaving `gpt-transcribe`.
+- **Speech to text is cheaper.** `gpt-transcribe` costs about a quarter of Azure's S0 price: 1,000 commands of 4 seconds cost about $0.30, against about $1.10 on Azure S0. But there are no free minutes, whereas Azure F0 includes 5 hours. OpenAI transcribes a finished recording, so it can only start once the speaker has stopped. Azure receives the audio while the speaker is talking. Live transcription through the Realtime API costs $0.017 per minute.
+- **Text to speech costs about the same.** `tts-1` has the same price per character as Azure Neural, though it is billed for plain text with no SSML. With the realtime model, a reply of about 100 characters (6–7 seconds of speech) costs about $0.0026, so 1,000 replies cost about $2.60, against about $2.30 on Azure S0.
+- **Croatian.** OpenAI's 13 built-in voices (`alloy`, `ash`, `coral`, `marin`, `cedar` and others) are, in OpenAI's words, "optimized for English". It says text to speech follows Whisper's language support, which includes Croatian, but there are no Croatian voices. Whisper recognizes Croatian; the speech-to-text guide doesn't list the languages of `gpt-transcribe`.
+
+The OpenAI figures come from the [pricing page](https://developers.openai.com/api/docs/pricing), the [text-to-speech](https://developers.openai.com/api/docs/guides/text-to-speech) and [speech-to-text](https://developers.openai.com/api/docs/guides/speech-to-text) guides, and the [Realtime cost guide](https://developers.openai.com/api/docs/guides/voice-latency-cost), which gives 1 audio output token per 50 ms. They were checked in December 2026. Per-minute speech-to-text prices are OpenAI's estimates; some models are billed by tokens.
+
 ### Estimating usage
 
 Rough figures for a household, as a guide:
