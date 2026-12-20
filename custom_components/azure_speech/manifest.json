@@ -6,11 +6,12 @@
     "media_player",
     "tts"
   ],
-  "codeowners": [],
+  "codeowners": ["@dankocrnkovic"],
   "config_flow": true,
-  "documentation": "https://learn.microsoft.com/azure/ai-services/speech-service/",
+  "documentation": "https://github.com/dankocrnkovic/AzureSpeech",
   "integration_type": "service",
   "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/dankocrnkovic/AzureSpeech/issues",
   "requirements": [],
   "version": "0.4.0"
 }

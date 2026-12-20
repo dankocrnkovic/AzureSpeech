@@ -60,11 +60,24 @@ The two usage sensors keep their totals across restarts.
 
 ## Installation
 
-The integration is installed manually; there is no HACS package.
+### With HACS
 
-1. Copy the folder `custom_components/azure_speech` from this repository into your Home Assistant configuration directory, so that you have `<config>/custom_components/azure_speech/manifest.json`. You can do this with the Samba share, the File editor / Studio Code Server add-ons, or SSH.
+The integration isn't in the HACS default list yet, so add this repository as a custom repository:
+
+1. In HACS, open **⋮ → Custom repositories**, enter `https://github.com/dankocrnkovic/AzureSpeech`, choose the type **Integration** and select **Add**.
+2. Find **Azure Speech** in HACS, select **Download**, and pick the latest release.
+3. Restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration** and search for **Azure Speech**.
+
+HACS offers only published releases, not the default branch, and shows new releases as updates.
+
+### Manually
+
+1. Download `azure_speech.zip` from the latest [release](https://github.com/dankocrnkovic/AzureSpeech/releases) and unpack it into `<config>/custom_components/azure_speech/`, so that you have `<config>/custom_components/azure_speech/manifest.json`. You can do this with the Samba share, the File editor / Studio Code Server add-ons, or SSH.
 2. Restart Home Assistant.
 3. Go to **Settings → Devices & services → Add integration** and search for **Azure Speech**.
+
+Home Assistant 2026.3 or later is needed. From that version Home Assistant shows the icon shipped in the integration's `brand/` folder.
 
 ## Configuration
 
@@ -260,7 +273,7 @@ To track monthly usage, create a **Utility Meter** helper (**Settings → Device
 1. In **Settings → Voice assistants**, switch any assistant that uses Azure Speech to another speech-to-text and text-to-speech engine.
 2. Delete any Utility Meter helpers you created for the usage sensors.
 3. Go to **Settings → Devices & services → Azure Speech → ⋮ → Delete**.
-4. Delete `<config>/custom_components/azure_speech` and restart Home Assistant.
+4. Remove Azure Speech in HACS, or delete `<config>/custom_components/azure_speech` if you installed it manually, and restart Home Assistant.
 
 ## Development
 
@@ -268,11 +281,28 @@ The core logic doesn't depend on Home Assistant and is tested against local fake
 
 ```powershell
 python -m venv .venv
-.venv/Scripts/python -m pip install pytest pytest-asyncio aiohttp
+.venv/Scripts/python -m pip install -r requirements_test.txt
 .venv/Scripts/python -m pytest
+.venv/Scripts/ruff check .
 ```
 
 `tools/make_icon.py` (needs Pillow) regenerates `brand/icon.png` (256 px) and `brand/icon@2x.png` (512 px).
+
+### Checks and releases
+
+The **Validate** workflow runs on every push to `main`, on pull requests and once a week. It runs the tests and Ruff on Python 3.14, Home Assistant's `hassfest`, and the HACS checks.
+
+To publish a release:
+
+1. Set `version` in `custom_components/azure_speech/manifest.json`, for example `0.5.0`, and commit it.
+2. Tag the commit with the same version and push the tag:
+
+   ```powershell
+   git tag v0.5.0
+   git push origin v0.5.0
+   ```
+
+The **Release** workflow then runs the same checks. It stops if the tag and the manifest version differ. Otherwise it builds `azure_speech.zip` from the integration folder and publishes a GitHub release with notes generated from the commits.
 
 ## License
 

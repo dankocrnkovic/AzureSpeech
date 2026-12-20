@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  release:
+    name: Publish release
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches the manifest version
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys
+          version = json.load(open("custom_components/azure_speech/manifest.json"))["version"]
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          if version != tag:
+              sys.exit(f"manifest.json version {version} does not match tag {tag}")
+          EOF
+
+      - name: Build azure_speech.zip
+        working-directory: custom_components/azure_speech
+        run: zip -r "$GITHUB_WORKSPACE/azure_speech.zip" . -x "__pycache__/*" "*.pyc"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" azure_speech.zip --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

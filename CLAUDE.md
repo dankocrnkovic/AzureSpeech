@@ -13,7 +13,7 @@ The venv is Python 3.14 (the code uses 3.14-only syntax such as `except TypeErro
 ```powershell
 .venv/Scripts/python -m pytest                                  # all tests (no HA, no Azure)
 .venv/Scripts/python -m pytest tests/test_recognizer.py -k name # one test
-.venv/Scripts/ruff check .                                       # no project ruff config; defaults
+.venv/Scripts/ruff check .                                       # ruff.toml: HA import order, RUF012 off
 .venv/Scripts/python tools/make_icon.py                          # regenerate brand/icon.png and icon@2x.png
 ```
 
@@ -43,5 +43,6 @@ The venv is Python 3.14 (the code uses 3.14-only syntax such as `except TypeErro
 
 ## Other
 
+- Published at https://github.com/dankocrnkovic/AzureSpeech and installed through HACS (`hacs.json`, releases only). `.github/workflows/validate.yml` runs tests, ruff (versions pinned in `requirements_test.txt`), hassfest and the HACS action; `release.yml` runs on a `v*` tag, requires the tag to equal `version` in `manifest.json`, and publishes `azure_speech.zip` (the integration folder's contents) as a GitHub release.
 - `backup/` (local only, gitignored) holds copies of HA's assist pipeline config from before the switch to Azure, for rollback. Don't edit them or add them to git.
 - User-visible strings live in `strings.json` with `translations/en.json` and `translations/hr.json`; keep all three in sync.
