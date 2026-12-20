@@ -1,7 +1,7 @@
 """Draw the integration icon: a white microphone on a blue rounded square."""
 
-import sys
 from pathlib import Path
+import sys
 
 from PIL import Image, ImageDraw
 

@@ -1,8 +1,8 @@
 """WAV header tests."""
 
+import io
 import struct
 import wave
-import io
 
 import pytest
 

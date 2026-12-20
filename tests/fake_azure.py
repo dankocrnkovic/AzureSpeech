@@ -1,9 +1,9 @@
 """A local HTTP server that behaves like the Azure short-audio endpoint."""
 
 import asyncio
-import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
+import json
 import time
 
 from aiohttp import web

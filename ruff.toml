@@ -1,0 +1,12 @@
+target-version = "py314"
+
+[lint]
+# Home Assistant entities declare `_attr_*` lists as class attributes.
+ignore = ["RUF012"]
+
+[lint.isort]
+# Home Assistant's import style.
+force-sort-within-sections = true
+combine-as-imports = true
+known-first-party = ["homeassistant", "azure_speech"]
+known-local-folder = ["fake_azure"]

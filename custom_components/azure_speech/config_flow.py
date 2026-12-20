@@ -42,8 +42,6 @@ from .api import (
     is_valid_region,
     normalize_region,
 )
-from .ssml import build_ssml, supports_styles
-from .tts_api import AzureTtsClient, voice_styles, voices_for_language
 from .const import (
     CONF_API_KEY,
     CONF_LANGUAGE,
@@ -69,6 +67,8 @@ from .const import (
     SUPPORTED_LANGUAGES,
     TIERS,
 )
+from .ssml import build_ssml, supports_styles
+from .tts_api import AzureTtsClient, voice_styles, voices_for_language
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -200,7 +200,7 @@ class AzureSttConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     @override
-    def async_get_options_flow(config_entry: ConfigEntry) -> "AzureSttOptionsFlow":
+    def async_get_options_flow(config_entry: ConfigEntry) -> AzureSttOptionsFlow:
         """Return the options flow."""
         return AzureSttOptionsFlow()
 

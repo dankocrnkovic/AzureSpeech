@@ -21,7 +21,7 @@ import math
 import time
 from typing import Protocol
 
-from .api import AzureSttError, RecognitionResult, RateLimitError
+from .api import AzureSttError, RateLimitError, RecognitionResult
 from .audio_buffer import AudioBuffer, AudioStreamAborted
 from .const import (
     BYTES_PER_SECOND,
@@ -185,7 +185,7 @@ class Recognizer:
         self,
         stream: AsyncIterable[bytes],
         buffer: AudioBuffer,
-        state: "_RequestState",
+        state: _RequestState,
     ) -> None:
         """Copy incoming audio into the buffer (strip a WAV header if any)."""
         head = b""
@@ -243,7 +243,7 @@ class Recognizer:
         self,
         request_id: int,
         buffer: AudioBuffer,
-        state: "_RequestState",
+        state: _RequestState,
         pump: asyncio.Task[None],
         language: str,
     ) -> Outcome:
@@ -297,7 +297,7 @@ class Recognizer:
         self,
         request_id: int,
         buffer: AudioBuffer,
-        state: "_RequestState",
+        state: _RequestState,
         pump: asyncio.Task[None],
         language: str,
         queued_at: float | None,
@@ -393,7 +393,7 @@ class Recognizer:
         self,
         error: str,
         buffer: AudioBuffer,
-        state: "_RequestState",
+        state: _RequestState,
         queued_at: float | None = None,
         attempts: int = 0,
     ) -> Outcome:
