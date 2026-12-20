@@ -6,6 +6,7 @@
     "media_player",
     "tts"
   ],
+  "categories": ["ai_voice.speech"],
   "codeowners": ["@dankocrnkovic"],
   "config_flow": true,
   "documentation": "https://github.com/dankocrnkovic/AzureSpeech",
