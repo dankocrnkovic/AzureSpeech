@@ -275,3 +275,7 @@ python -m venv .venv
 `tools/make_icon.py` (needs Pillow) regenerates `brand/icon.png` (256 px) and `brand/icon@2x.png` (512 px).
 
 The `backup/` folder holds copies of an assist pipeline configuration from before it was switched to this integration. They aren't needed for installation.
+
+## License
+
+[MIT](LICENSE)
