@@ -10,6 +10,8 @@ permissions:
 jobs:
   validate:
     uses: ./.github/workflows/validate.yml
+    with:
+      hacs: false
 
   release:
     name: Publish release

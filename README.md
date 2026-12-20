@@ -7,6 +7,18 @@ A custom integration that connects Home Assistant's voice assistant to [Azure AI
 - **Replies on a room speaker.** A voice satellite, such as a wall panel, can listen while a speaker in the same room (for example a Google Nest Mini) plays its replies.
 - **Sensors** that show what the integration is doing and how much billable usage it has sent to Azure.
 
+## Quick install
+
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=dankocrnkovic&repository=AzureSpeech&category=integration)
+
+1. Select the button above to open this repository in HACS on your Home Assistant, or add `https://github.com/dankocrnkovic/AzureSpeech` as a custom repository of type **Integration** in HACS.
+2. Select **Download**, then restart Home Assistant.
+3. Add the integration:
+
+   [![Open your Home Assistant instance and start setting up Azure Speech.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=azure_speech)
+
+You need an Azure Speech key and region (see [Requirements](#requirements)). [Installation](#installation) has the details and the manual way.
+
 ## Features
 
 ### Speech to text
@@ -64,7 +76,7 @@ The two usage sensors keep their totals across restarts.
 
 The integration isn't in the HACS default list yet, so add this repository as a custom repository:
 
-1. In HACS, open **⋮ → Custom repositories**, enter `https://github.com/dankocrnkovic/AzureSpeech`, choose the type **Integration** and select **Add**.
+1. Use the **Open in HACS** button in [Quick install](#quick-install), or in HACS open **⋮ → Custom repositories**, enter `https://github.com/dankocrnkovic/AzureSpeech`, choose the type **Integration** and select **Add**.
 2. Find **Azure Speech** in HACS, select **Download**, and pick the latest release.
 3. Restart Home Assistant.
 4. Go to **Settings → Devices & services → Add integration** and search for **Azure Speech**.
@@ -302,7 +314,7 @@ To publish a release:
    git push origin v0.5.0
    ```
 
-The **Release** workflow then runs the same checks. It stops if the tag and the manifest version differ. Otherwise it builds `azure_speech.zip` from the integration folder and publishes a GitHub release with notes generated from the commits.
+The **Release** workflow then runs the tests, Ruff and hassfest. It skips the HACS checks, which look at the GitHub repository rather than the code. It stops if the tag and the manifest version differ. Otherwise it builds `azure_speech.zip` from the integration folder and publishes a GitHub release with notes generated from the commits.
 
 ## License
 
