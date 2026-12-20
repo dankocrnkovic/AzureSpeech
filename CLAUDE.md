@@ -43,5 +43,5 @@ The venv is Python 3.14 (the code uses 3.14-only syntax such as `except TypeErro
 
 ## Other
 
-- `backup/` holds copies of HA's assist pipeline config from before the switch to Azure, for rollback (see the README). Don't edit them.
+- `backup/` (local only, gitignored) holds copies of HA's assist pipeline config from before the switch to Azure, for rollback. Don't edit them or add them to git.
 - User-visible strings live in `strings.json` with `translations/en.json` and `translations/hr.json`; keep all three in sync.
