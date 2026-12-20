@@ -11,7 +11,7 @@ jobs:
   validate:
     uses: ./.github/workflows/validate.yml
     with:
-      hacs: false
+      skip_hacs: true
 
   release:
     name: Publish release

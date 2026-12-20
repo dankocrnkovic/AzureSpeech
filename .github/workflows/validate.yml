@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
-      hacs:
-        description: Run the HACS checks, which also check the GitHub repository's description and topics.
+      skip_hacs:
+        description: Skip the HACS checks, which also check the GitHub repository's description and topics.
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
 
   hacs:
     name: HACS
-    if: inputs.hacs != false
+    if: ${{ !inputs.skip_hacs }}
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@main
