@@ -1,5 +1,7 @@
 # Azure Speech for Home Assistant
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dankocrnkovic)
+
 A custom integration that connects Home Assistant's voice assistant to [Azure AI Speech](https://learn.microsoft.com/azure/ai-services/speech-service/). It provides:
 
 - **Speech to text** (`stt.azure_speech`). Audio is streamed to Azure as it arrives from the voice satellite, so recognition starts before the speaker has finished.
