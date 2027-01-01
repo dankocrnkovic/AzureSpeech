@@ -20,11 +20,7 @@ from typing import Any
 from homeassistant.components import tts
 from homeassistant.components.assist_pipeline.pipeline import KEY_ASSIST_PIPELINE
 from homeassistant.components.media_player import (
-    ATTR_MEDIA_CONTENT_ID,
-    ATTR_MEDIA_CONTENT_TYPE,
-    ATTR_MEDIA_VOLUME_MUTED,
     DOMAIN as MEDIA_PLAYER_DOMAIN,
-    SERVICE_PLAY_MEDIA,
     MediaType,
 )
 from homeassistant.config_entries import ConfigEntry
@@ -48,12 +44,29 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import SUBENTRY_ROOM
-from .reply_route import Decision, ReplyRouter, Room, RunEvent, rooms_from_data
+from .reply_route import (
+    SATELLITE_PROCESSING,
+    SATELLITE_RESPONDING,
+    Decision,
+    ReplyRouter,
+    Room,
+    RunEvent,
+    rooms_from_data,
+)
 from .state import StateTracker
 
 _LOGGER = logging.getLogger(__name__)
 
 SATELLITE_PREFIX = "assist_satellite."
+# The states in which the router reads the pipeline runs.
+RUN_STATES = frozenset({SATELLITE_PROCESSING, SATELLITE_RESPONDING})
+
+# Home Assistant 2027.1 deprecates its constants for these, and the oldest
+# supported version does not have the replacements.
+ATTR_MEDIA_CONTENT_ID = "media_content_id"
+ATTR_MEDIA_CONTENT_TYPE = "media_content_type"
+ATTR_MEDIA_VOLUME_MUTED = "is_volume_muted"
+SERVICE_PLAY_MEDIA = "play_media"
 
 # Cast's Default Media Receiver. Starting it while the user still speaks
 # saves the second or two a Cast speaker needs to launch it for the reply.
@@ -185,8 +198,8 @@ class ReplyRelay:
         if satellite not in self._rooms() and not self._router.muted(satellite):
             return
         # The satellite changes state while the pipeline is still handling
-        # the event: the TTS start is recorded in the run only after this
-        # listener returns. Decide once the pipeline has finished it.
+        # the event, which is recorded in the run only after this listener
+        # returns. Decide once the pipeline has finished it.
         self._hass.loop.call_soon(self._decide, satellite, state, event.context)
 
     @callback
@@ -197,7 +210,7 @@ class ReplyRelay:
         player = self._panel_player(satellite)
         speaker_available = room is not None and self._available(room.speaker)
         panel_muted = self._panel_muted(player)
-        runs = self._runs() if state == "responding" else []
+        runs = self._runs() if state in RUN_STATES else []
         decision = self._router.on_state(
             satellite,
             state,
@@ -217,7 +230,7 @@ class ReplyRelay:
             len(runs),
             decision,
         )
-        if state == "responding" and decision.play_token is None:
+        if state == SATELLITE_RESPONDING and decision.play_token is None:
             _LOGGER.debug("Runs of %s: %s", satellite, _describe_runs(runs, satellite))
         if decision == Decision():
             return

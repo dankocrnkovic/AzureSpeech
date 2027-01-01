@@ -28,10 +28,12 @@ SATELLITE_ACTIVE = frozenset(
 
 # Pipeline event types (PipelineEventType values).
 EVENT_RUN_START = "run-start"
+EVENT_INTENT_START = "intent-start"
+EVENT_INTENT_PROGRESS = "intent-progress"
 EVENT_TTS_START = "tts-start"
 
-# The satellite starts responding when the TTS of its run starts, and this
-# router hears of it a moment later. A TTS start older than this belongs to an
+# The satellite starts responding when the speech of its run starts, and this
+# router hears of it a moment later. A start older than this belongs to an
 # earlier turn (the satellite is responding to an announcement).
 MAX_TTS_AGE = timedelta(seconds=30)
 
@@ -67,6 +69,50 @@ class RunEvent:
     at: datetime
 
 
+def _newest_run(
+    runs: Iterable[Sequence[RunEvent]], satellite: str
+) -> tuple[RunEvent, Sequence[RunEvent]] | None:
+    """Return the start event and all events of the satellite's newest run."""
+    newest: tuple[RunEvent, Sequence[RunEvent]] | None = None
+    for events in runs:
+        start = next((e for e in events if e.type == EVENT_RUN_START), None)
+        if start is None or (start.data or {}).get("satellite_id") != satellite:
+            continue
+        if newest is None or start.at > newest[0].at:
+            newest = (start, events)
+    return newest
+
+
+def _starts_speech(event: RunEvent) -> bool:
+    """Return whether the satellite starts responding at this event.
+
+    From Home Assistant 2027.1 a long reply starts while the agent is still
+    writing it, before the TTS stage: ``tts-start`` comes later then, with no
+    state change of the satellite.
+    """
+    if event.type == EVENT_TTS_START:
+        return True
+    return event.type == EVENT_INTENT_PROGRESS and bool(
+        (event.data or {}).get("tts_start_streaming")
+    )
+
+
+def asks_for_command(runs: Iterable[Sequence[RunEvent]], satellite: str) -> bool:
+    """Return whether the satellite's newest run only asks for the command.
+
+    From Home Assistant 2027.1 the run answers with a short sound when nobody
+    speaks after the wake word, and the satellite then listens again. Such a
+    run has an empty intent input.
+    """
+    if (newest := _newest_run(runs, satellite)) is None:
+        return False
+    return any(
+        event.type == EVENT_INTENT_START
+        and (event.data or {}).get("intent_input") == ""
+        for event in newest[1]
+    )
+
+
 def reply_token(
     runs: Iterable[Sequence[RunEvent]],
     satellite: str,
@@ -75,21 +121,15 @@ def reply_token(
 ) -> str | None:
     """Return the TTS stream token of the satellite's newest run, if it speaks now.
 
-    Only the newest run of the satellite counts, and only if its TTS started
-    within ``max_age``. The token is announced in the run's start event.
+    Only the newest run of the satellite counts, and only if its speech
+    started within ``max_age``. The token is announced in the run's start
+    event; its stream can be played before the reply is complete.
     """
-    newest: tuple[RunEvent, Sequence[RunEvent]] | None = None
-    for events in runs:
-        start = next((e for e in events if e.type == EVENT_RUN_START), None)
-        if start is None or (start.data or {}).get("satellite_id") != satellite:
-            continue
-        if newest is None or start.at > newest[0].at:
-            newest = (start, events)
-    if newest is None:
+    if (newest := _newest_run(runs, satellite)) is None:
         return None
     start, events = newest
-    tts_start = next((e for e in events if e.type == EVENT_TTS_START), None)
-    if tts_start is None or now - tts_start.at > max_age:
+    speech = [event.at for event in events if _starts_speech(event)]
+    if not speech or now - max(speech) > max_age:
         return None
     token = ((start.data or {}).get("tts_output") or {}).get("token")
     return str(token) if token else None
@@ -152,7 +192,7 @@ class ReplyRouter:
         """Handle a new satellite state.
 
         ``panel_muted`` is None when the panel has no usable media player.
-        ``runs`` is only read when the satellite starts responding.
+        ``runs`` is only read when the satellite processes or responds.
         """
         if room is None or not speaker_available or state not in SATELLITE_ACTIVE:
             # Not ours (any more), or the turn is over: give the panel back.
@@ -165,6 +205,11 @@ class ReplyRouter:
                 return Decision()
             self._warmed.add(satellite)
             return Decision(warm_up=True)
+        runs = list(runs)
+        if asks_for_command(runs, satellite):
+            # A speaker would play the sound late, into the open microphone:
+            # the panel plays it itself.
+            return self._unmute(satellite)
         if state == SATELLITE_PROCESSING:
             # Mute early: the panel plays the reply only once it is complete.
             return Decision(mute=self._mute(room, panel_muted))

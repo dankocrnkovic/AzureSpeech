@@ -7,6 +7,7 @@ from azure_speech.reply_route import (
     ReplyRouter,
     Room,
     RunEvent,
+    asks_for_command,
     reply_token,
     rooms_from_data,
 )
@@ -26,6 +27,25 @@ def run(satellite: str, token: str | None, start: datetime, *, tts: bool = True)
         events.append(RunEvent("tts-start", {"tts_input": "U redu."}, start + timedelta(seconds=3)))
         events.append(RunEvent("tts-end", {}, start + timedelta(seconds=3)))
         events.append(RunEvent("run-end", None, start + timedelta(seconds=3)))
+    return events
+
+
+def streaming_run(satellite: str, token: str, start: datetime):
+    """A run whose long reply has started while the agent still writes it."""
+    return [
+        *run(satellite, token, start, tts=False),
+        RunEvent("intent-start", {"intent_input": "Kakvo je vrijeme?"}, start),
+        RunEvent("intent-progress", {"chat_log_delta": {"role": "assistant"}}, start),
+        RunEvent(
+            "intent-progress", {"tts_start_streaming": True}, start + timedelta(seconds=3)
+        ),
+    ]
+
+
+def prompt_run(satellite: str, token: str, start: datetime, *, tts: bool):
+    """A run that asks for the command: nobody spoke after the wake word."""
+    events = run(satellite, token, start, tts=tts)
+    events.insert(2, RunEvent("intent-start", {"intent_input": ""}, start))
     return events
 
 
@@ -66,6 +86,34 @@ def test_reply_token_ignores_an_old_tts_start():
     assert reply_token(runs, SAT, T0 + timedelta(seconds=60)) is None
 
 
+def test_reply_token_when_the_reply_streams_before_the_tts_stage():
+    runs = [streaming_run(SAT, "t", T0)]
+    assert reply_token(runs, SAT, T0 + timedelta(seconds=3)) == "t"
+    assert reply_token(runs, SAT, T0 + timedelta(seconds=60)) is None
+
+
+def test_reply_token_ignores_progress_without_speech():
+    # The same run, a moment before its speech starts.
+    assert reply_token([streaming_run(SAT, "t", T0)[:-1]], SAT, T0) is None
+
+
+def test_reply_token_counts_age_from_the_latest_start_of_speech():
+    # Before 2027.1 the satellite responds at tts-start, which for a slow
+    # agent comes long after the reply started streaming.
+    events = streaming_run(SAT, "t", T0)
+    events.append(RunEvent("tts-start", {}, T0 + timedelta(seconds=40)))
+    assert reply_token([events], SAT, T0 + timedelta(seconds=40)) == "t"
+
+
+def test_asks_for_command_looks_at_the_newest_run_only():
+    prompt = prompt_run(SAT, "p", T0, tts=True)
+    assert asks_for_command([prompt], SAT)
+    assert not asks_for_command([prompt], OTHER)
+    later = streaming_run(SAT, "t", T0 + timedelta(seconds=5))
+    assert not asks_for_command([prompt, later], SAT)
+    assert not asks_for_command([], SAT)
+
+
 def test_reply_token_without_tts_output_or_runs():
     assert reply_token([run(SAT, None, T0)], SAT, T0 + timedelta(seconds=4)) is None
     assert reply_token([], SAT, T0) is None
@@ -95,6 +143,40 @@ def test_full_turn_mutes_plays_and_unmutes():
     )
     assert on(router, "idle", muted=True) == Decision(unmute=True)
     assert not router.muted(SAT)
+
+
+def test_streamed_reply_plays_on_the_speaker_and_keeps_the_panel_muted():
+    router = ReplyRouter()
+    runs = [streaming_run(SAT, "t1", T0)]
+    assert on(router, "processing", runs=[runs[0][:3]]) == Decision(mute=True)
+    assert on(router, "responding", muted=True, runs=runs) == Decision(play_token="t1")
+    assert on(router, "idle", muted=True) == Decision(unmute=True)
+
+
+def test_prompt_for_the_command_stays_on_the_panel():
+    router = ReplyRouter()
+    on(router, "listening")
+    prompt = [prompt_run(SAT, "p", T0, tts=False)]
+    assert on(router, "processing", runs=prompt) == Decision()
+    prompt = [prompt_run(SAT, "p", T0, tts=True)]
+    assert on(router, "responding", runs=prompt) == Decision()
+    # The command that follows is answered on the speaker as usual.
+    later = T0 + timedelta(seconds=10)
+    runs = [*prompt, streaming_run(SAT, "t", later)]
+    assert on(router, "processing", runs=runs) == Decision(mute=True)
+    assert on(
+        router, "responding", muted=True, runs=runs, now=later + timedelta(seconds=3)
+    ) == Decision(play_token="t")
+
+
+def test_prompt_for_the_command_unmutes_a_panel_muted_in_a_follow_up():
+    router = ReplyRouter()
+    on(router, "processing")
+    on(router, "responding", muted=True, runs=[run(SAT, "t1", T0)])
+    on(router, "listening", muted=True)
+    later = T0 + timedelta(seconds=10)
+    runs = [run(SAT, "t1", T0), prompt_run(SAT, "p", later, tts=False)]
+    assert on(router, "processing", muted=True, runs=runs) == Decision(unmute=True)
 
 
 def test_start_conversation_turn_mutes_when_responding():

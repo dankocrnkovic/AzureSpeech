@@ -53,7 +53,7 @@ You need an Azure Speech key and region (see [Requirements](#requirements)). [In
 - **Muted panel.** Optionally, the satellite's own media player is muted for the conversation and unmuted when it ends. The satellite still plays the reply silently, so it knows when the reply is over, and with a follow-up question it listens again at the right moment.
 - **Head start for Cast speakers.** When the satellite starts listening, an idle Cast speaker (such as a Nest Mini) is told to start its media receiver, so it is ready by the time the reply exists. A speaker that is playing, paused or buffering is left alone.
 - **Fallback.** A satellite without a room, or whose speaker is unavailable, answers itself as before. If the speaker refuses the reply, the satellite is unmuted so the reply is heard from it.
-- **Limits.** Only conversation replies go to the speaker. Announcements (`assist_satellite.announce`) and timer alarms still play on the satellite. If the room's speaker is playing music, the reply interrupts it, and it does not resume. A Cast speaker that was not ready (for example because it was playing music) starts about 1–2 seconds later than the satellite would.
+- **Limits.** Only conversation replies go to the speaker. Announcements (`assist_satellite.announce`) and timer alarms still play on the satellite, and so does the short sound with which Home Assistant 2027.1 and later asks for the command when nobody speaks after the wake word. If the room's speaker is playing music, the reply interrupts it, and it does not resume. A Cast speaker that was not ready (for example because it was playing music) starts about 1–2 seconds later than the satellite would.
 
 ### Sensors
 
