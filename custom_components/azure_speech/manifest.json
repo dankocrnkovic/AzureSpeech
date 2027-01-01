@@ -14,5 +14,5 @@
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/dankocrnkovic/AzureSpeech/issues",
   "requirements": [],
-  "version": "0.4.0"
+  "version": "0.4.1"
 }
